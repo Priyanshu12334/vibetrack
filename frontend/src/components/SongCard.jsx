@@ -69,15 +69,15 @@ export default function SongCard({
 
   return (
     <article
-      className={`group rounded-2xl border p-4 backdrop-blur-md transition-all duration-300 sm:p-5 ${
+      className={`group rounded-2xl border p-3.5 backdrop-blur-md transition-all duration-300 sm:p-5 ${
         isPlaying
           ? "border-indigo-400/50 bg-white/[0.05] shadow-[0_0_28px_-6px_rgba(129,140,248,0.28)]"
           : "border-white/10 bg-white/[0.03] hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.05] hover:shadow-lg hover:shadow-black/40"
       }`}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        {/* Album Art with soft overlapping #1-#5 badge */}
-        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-zinc-900/80 shadow-md shadow-black/40 sm:h-26 sm:w-26">
+      {/* Top Row: Compact Horizontal Poster + Info */}
+      <div className="flex items-center gap-3.5">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-zinc-900/80 shadow-md shadow-black/40 sm:h-24 sm:w-24">
           {song.coverUrl && !imgError ? (
             <img
               src={song.coverUrl}
@@ -87,39 +87,38 @@ export default function SongCard({
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-zinc-500">
-              <Music className="h-8 w-8" />
+              <Music className="h-7 w-7 sm:h-8 sm:w-8" />
             </div>
           )}
-          <span className="absolute top-2 left-2 rounded-full border border-white/15 bg-black/65 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white backdrop-blur-md">
+          <span className="absolute top-1.5 left-1.5 rounded-full border border-white/15 bg-black/65 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white backdrop-blur-md">
             #{index + 1}
           </span>
         </div>
 
-        {/* Song Info & Player */}
-        <div className="min-w-0 flex-1 space-y-3">
-          <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
-            <div className="min-w-0">
-              <h3 className="truncate font-display text-lg font-semibold text-white">
-                {song.title}
-              </h3>
-              <p className="truncate text-sm text-zinc-400">{song.artist}</p>
-            </div>
-
-            <a
-              href={spotifySearchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/15 hover:text-emerald-300"
-            >
-              <SpotifyIcon className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Listen on Spotify</span>
-              <ExternalLink className="h-3 w-3 opacity-70" />
-            </a>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0">
+            <h3 className="truncate font-display text-base font-semibold text-white sm:text-lg">
+              {song.title}
+            </h3>
+            <p className="truncate text-sm text-zinc-400">{song.artist}</p>
           </div>
 
-          {/* Tight Modern Custom Audio Player */}
-          {song.previewUrl && (
-            <div>
+          <a
+            href={spotifySearchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/15 hover:text-emerald-300 sm:px-3.5 sm:py-1.5 sm:text-xs"
+          >
+            <SpotifyIcon className="h-3 w-3 text-emerald-400 sm:h-3.5 sm:w-3.5" />
+            <span>Listen on Spotify</span>
+            <ExternalLink className="h-2.5 w-2.5 opacity-70 sm:h-3 sm:w-3" />
+          </a>
+        </div>
+      </div>
+
+      {/* Bottom Row: Full-Width Custom Audio Player */}
+      {song.previewUrl && (
+        <div className="mt-3">
               <audio
                 ref={setRefs}
                 preload="metadata"
@@ -213,8 +212,6 @@ export default function SongCard({
               </div>
             </div>
           )}
-        </div>
-      </div>
     </article>
   );
 }

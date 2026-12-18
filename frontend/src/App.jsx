@@ -136,7 +136,7 @@ export default function App() {
             <span>AI Photo-to-Song Matcher</span>
           </div>
 
-          <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-6xl">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-6xl">
             VibeTrack
           </h1>
           <p className="mx-auto mt-3 max-w-lg text-sm text-zinc-400 sm:text-base">
