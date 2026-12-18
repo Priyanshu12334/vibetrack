@@ -1,0 +1,19 @@
+{
+  "name": "vibetrack-backend",
+  "version": "1.0.0",
+  "description": "Lightweight Node.js + Express backend for photo-to-song suggestions using Gemini and iTunes Search API.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "multer": "^1.4.5-lts.2"
+  }
+}
