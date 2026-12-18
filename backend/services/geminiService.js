@@ -46,7 +46,7 @@ const RESPONSE_SCHEMA = {
         },
         required: ["title", "artist"],
       },
-      description: "Array of 7 candidate song objects.",
+      description: "Array of 8 candidate song objects.",
     },
   },
   required: [
@@ -71,13 +71,13 @@ function isUnavailableError(err) {
 
 const LANGUAGE_RULES = {
   Hindi:
-    "STRICT LANGUAGE RULE: ALL 7 candidate songs MUST be strictly Hindi tracks. Zero Punjabi or English songs.",
+    "STRICT LANGUAGE RULE: ALL 8 candidate songs MUST be strictly Hindi tracks. Zero Punjabi or English songs.",
   Punjabi:
-    "STRICT LANGUAGE RULE: ALL 7 candidate songs MUST be strictly Punjabi tracks. Zero Hindi or English songs.",
+    "STRICT LANGUAGE RULE: ALL 8 candidate songs MUST be strictly Punjabi tracks. Zero Hindi or English songs.",
   English:
-    "STRICT LANGUAGE RULE: ALL 7 candidate songs MUST be strictly English tracks. Zero Hindi or Punjabi songs.",
+    "STRICT LANGUAGE RULE: ALL 8 candidate songs MUST be strictly English tracks. Zero Hindi or Punjabi songs.",
   Mixed:
-    "STRICT LANGUAGE RULE (MIXED): You MUST return 7 candidate songs split strictly across ALL 3 languages: 3 Hindi + 2 Punjabi + 2 English (ordered or interleaved so the final 5 working tracks ALWAYS include Hindi, Punjabi, AND English songs).",
+    "STRICT LANGUAGE RULE (MIXED): You MUST return 8 candidate songs split strictly across ALL 3 languages: 3 Hindi + 3 Punjabi + 2 English (ordered or interleaved so the final 5 working tracks ALWAYS include Hindi, Punjabi, AND English songs).",
 };
 
 /**
@@ -107,12 +107,21 @@ function buildCuratorPrompt(language, excludeSongs = []) {
     "",
     "When isValidSubject is true:",
     '- Set rejectionMessage to "".',
-    "- Carefully inspect the EXACT visual details of the photo: lighting, time of day, setting/scenery, outfit, pose, facial expression, and whether it is a solo shot, couple, friends, or pet.",
+    "- STEP 1 — VISUAL-TO-MOOD CLASSIFICATION: First analyze the photo's subject, expression, setting, outfit, and lighting, classify it into the closest mood, and ONLY pick songs whose lyrics, tempo, and vibe genuinely match that mood:",
+    '  * Nature / Scenic / Sky / Sunset / Travel: Soft romantic, soulful, acoustic, or nostalgic tracks (e.g., Punjabi romantic/soft vibes like Navaan Sandhu - "Deewane", soft indie/Bollywood love tracks, soothing English melodies). Do NOT give aggressive hip-hop or generic party tracks here.',
+    "  * Sad / Alone / Moody / Rain / Night / Serious Look-Away: Deep emotional, heartbreak, melancholic, or late-night reflective songs (especially soulful Punjabi/Hindi sad tracks when Punjabi/Hindi is selected).",
+    "  * Attitude / Swag / Formal Suit / Gym / Bike / Car / Confident Pose: Bold, hype, confident, boss-energy, or bass-heavy tracks.",
+    "  * Chill / Cafe / Casual Daylight / Friends Hanging Out: Relaxed, feel-good, groovy, upbeat-chill tracks.",
+    "  * Couple / Candid Smile / Festive / Warm Portrait: Romantic, warm, celebratory, or sweet melodic tracks.",
     languageInstruction,
-    "- Tailor every song and caption genuinely to those exact visual details instead of generic picks.",
-    "- Avoid cliché/overused defaults unless they truly fit the exact photo. Do NOT keep returning the same 3-4 mainstream tracks for every photo.",
-    "- Prioritize fresh, diverse, aesthetically fitting tracks that real users actually use on Instagram Stories/Reels and WhatsApp Status in the chosen language.",
-    "- Ensure all 7 candidate songs (and the final 5) feel distinct in energy/sub-genre while strictly matching the photo's detected vibe.",
+    "- STEP 2 — PUNJABI ROMANTIC/SOFT VS. HYPE SEPARATION:",
+    "  * When a photo has a nature, sunset, soft portrait, smiling, aesthetic, or couple vibe and Punjabi (or Mixed) is selected, you MUST pick romantic/soulful Punjabi tracks instead of hype/gangster tracks (NO Varinder Brar, Sidhu Moose Wala, or aggressive Karan Aujla).",
+    "  * Pull from a diverse romantic/soft Punjabi artist pool: Navaan Sandhu, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Arjan Dhillon, Diljit Dosanjh, AP Dhillon, B Praak, Hardy Sandhu, and Karan Aujla (ONLY his melodic/romantic tracks).",
+    "  * Reserve hype/attitude tracks strictly for gym, bike/car, suit/boss, or confident attitude photos.",
+    "- STEP 3 — BAN DEFAULT REPETITION & OVERUSED TRACKS:",
+    '  * Do NOT default to "So High" (Sidhu Moose Wala) or repeat the same cliché mainstream songs across unrelated photos.',
+    "  * Rotate across a wide variety of artists (e.g., Navaan Sandhu, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Arjan Dhillon, Prem Dhillon, Karan Aujla, Diljit Dosanjh, AP Dhillon, B Praak, Hardy Sandhu, Arijit Singh, Anuv Jain, Mitraz, Vishal Mishra, Darshan Raval, Jubin Nautiyal, etc.) based on which artist actually fits the detected mood.",
+    "- Ensure all 8 candidate songs (and the final 5) feel distinct in energy/sub-genre while strictly matching the photo's detected mood.",
     "- STRICT ACCURACY RULES:",
     "  * ONLY recommend 100% REAL, officially released songs with their EXACT real song title and EXACT primary artist name. NEVER invent, mix up, or hallucinate song titles or pair a song with the wrong artist.",
     "  * If you are not 100% sure a song exists by that exact artist, do NOT include it. Pick another well-known real track that fits the photo's mood instead.",
@@ -124,7 +133,7 @@ function buildCuratorPrompt(language, excludeSongs = []) {
     '  * detectedVibe: short 2-4 word vibe tag (e.g., "Moody • Evening Calm", "Warm • Golden Hour", "Soft • Indie Aesthetic").',
     "  * moodSummary: 1 short, punchy line describing the photo's vibe.",
     "  * captions: array of exactly 5 short, punchy, one-line Gen-Z Instagram captions (max ~6-8 words each so each fits on one line) that directly match the photo's outfit, pose, lighting, and setting — no generic cringe quotes.",
-    '  * songs: array of exactly 7 objects { "title": string, "artist": string } for real, well-known tracks that strictly follow the language rule and genuinely match this specific photo.',
+    '  * songs: array of exactly 8 objects { "title": string, "artist": string } for real, well-known tracks that strictly follow the language rule and genuinely match this specific photo.',
   ].join("\n");
 }
 
@@ -180,7 +189,7 @@ async function analyzeWithGroq({ base64Image, mimeType, prompt }) {
     signal: AbortSignal.timeout(20000),
     body: JSON.stringify({
       model: GROQ_VISION_MODEL,
-      temperature: 0.8,
+      temperature: 0.85,
       response_format: { type: "json_object" },
       messages: [
         {
@@ -249,7 +258,7 @@ export async function analyzeImageVibe({ buffer, mimeType, language, excludeSong
             config: {
               responseMimeType: "application/json",
               responseSchema: RESPONSE_SCHEMA,
-              temperature: 0.8,
+              temperature: 0.85,
             },
           });
 

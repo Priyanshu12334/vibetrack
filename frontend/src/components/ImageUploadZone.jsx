@@ -1,7 +1,80 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Upload, X } from "lucide-react";
 
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_INPUT_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB input limit
+const COMPRESS_THRESHOLD_BYTES = 2 * 1024 * 1024; // ~2 MB
+const MAX_DIMENSION = 1600;
+const JPEG_QUALITY = 0.8;
+
+/**
+ * Resize and compress large images client-side using HTML5 Canvas
+ * so uploads stay well under the backend's 5 MB limit.
+ * @param {File} file
+ * @returns {Promise<File>}
+ */
+function compressImageIfNeeded(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      try {
+        const { naturalWidth: w, naturalHeight: h } = img;
+        const needsResize = w > MAX_DIMENSION || h > MAX_DIMENSION;
+        const needsCompress = file.size > COMPRESS_THRESHOLD_BYTES;
+
+        if (!needsResize && !needsCompress) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+          return;
+        }
+
+        const scale = needsResize ? Math.min(MAX_DIMENSION / w, MAX_DIMENSION / h) : 1;
+        const targetW = Math.max(1, Math.round(w * scale));
+        const targetH = Math.max(1, Math.round(h * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objectUrl);
+            if (!blob) {
+              reject(new Error("Could not compress image. Please try another photo."));
+              return;
+            }
+            const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+            const compressedFile = new File([blob], `${baseName}.jpg`, {
+              type: "image/jpeg",
+              lastModified: Date.now(),
+            });
+            resolve(compressedFile);
+          },
+          "image/jpeg",
+          JPEG_QUALITY
+        );
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        reject(err);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Could not read this image format. Please try JPG, PNG, or WEBP."));
+    };
+
+    img.src = objectUrl;
+  });
+}
 
 export default function ImageUploadZone({
   previewUrl,
@@ -14,18 +87,23 @@ export default function ImageUploadZone({
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const handleFile = (file) => {
+  const handleFile = async (file) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       onError("Please upload a valid image file (JPG, PNG, WEBP, etc.).");
       return;
     }
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      onError("Image is too large. Maximum allowed size is 5 MB.");
+    if (file.size > MAX_INPUT_SIZE_BYTES) {
+      onError("Image is too large. Maximum allowed size is 20 MB.");
       return;
     }
     onError(null);
-    onFileSelect(file);
+    try {
+      const processedFile = await compressImageIfNeeded(file);
+      onFileSelect(processedFile);
+    } catch (err) {
+      onError(err?.message || "Failed to process image. Please try another photo.");
+    }
   };
 
   const handleDrop = (e) => {
@@ -141,7 +219,7 @@ export default function ImageUploadZone({
         </span>
       </p>
       <p className="mt-1.5 text-xs text-zinc-500">
-        PNG, JPG, WEBP up to 5 MB • Processed in memory, never saved
+        PNG, JPG, WEBP &bull; Auto-compressed in browser, never saved
       </p>
       <input
         ref={inputRef}

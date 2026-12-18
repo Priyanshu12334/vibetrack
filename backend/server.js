@@ -124,7 +124,41 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
     const fallbackSongs = playableSongs.filter((song) =>
       excludeSet.has(String(song.title || "").trim().toLowerCase())
     );
-    const workingSongs = [...freshSongs, ...fallbackSongs].slice(0, 5);
+    let workingSongs = [...freshSongs, ...fallbackSongs].slice(0, 5);
+
+    // Top-up pass if fewer than 5 candidates verified on iTunes
+    if (workingSongs.length < 5) {
+      const seenTitles = [
+        ...new Set([
+          ...excludeSongs,
+          ...analysis.songs.map((s) => s.title).filter(Boolean),
+        ]),
+      ];
+      try {
+        const extraAnalysis = await analyzeImageVibe({
+          buffer: req.file.buffer,
+          mimeType: req.file.mimetype,
+          language,
+          excludeSongs: seenTitles,
+        });
+        if (extraAnalysis?.isValidSubject !== false && Array.isArray(extraAnalysis?.songs)) {
+          const extraEnriched = await enrichSongsWithItunes(extraAnalysis.songs);
+          const existingSet = new Set(
+            workingSongs.map((s) => String(s.title || "").trim().toLowerCase())
+          );
+          for (const song of extraEnriched) {
+            if (workingSongs.length >= 5) break;
+            const key = String(song.title || "").trim().toLowerCase();
+            if (song.previewUrl && song.coverUrl && !existingSet.has(key)) {
+              existingSet.add(key);
+              workingSongs.push(song);
+            }
+          }
+        }
+      } catch (topUpErr) {
+        console.warn("Top-up song pass failed:", topUpErr.message);
+      }
+    }
 
     return res.json({
       isValidSubject: true,
