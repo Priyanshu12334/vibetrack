@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Disc3, RotateCcw, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  Disc3,
+  Github,
+  Linkedin,
+  Mail,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import ImageUploadZone from "./components/ImageUploadZone.jsx";
 import FilterPills from "./components/FilterPills.jsx";
 import EqualizerLoader from "./components/EqualizerLoader.jsx";
@@ -111,7 +119,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100">
+    <div className="flex min-h-screen flex-col bg-[#09090b] text-zinc-100">
       {/* Hero Section with subtle low-opacity grid background */}
       <header className="relative overflow-hidden px-4 pt-14 pb-10 sm:px-6 sm:pt-20 sm:pb-12">
         <div
@@ -122,7 +130,7 @@ export default function App() {
         <div className="relative mx-auto max-w-2xl text-center">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1 text-xs font-medium text-zinc-300 backdrop-blur-md">
             <Disc3 className="h-3.5 w-3.5 text-white" />
-            <span>AI Photo-to-Playlist Matcher</span>
+            <span>AI Photo-to-Song Matcher</span>
           </div>
 
           <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-6xl">
@@ -193,11 +201,58 @@ export default function App() {
       </header>
 
       {/* Main Content: Results (no grid background here) */}
-      <main ref={resultsRef} className="scroll-mt-6 px-4 sm:px-6">
+      <main ref={resultsRef} className="flex-1 scroll-mt-6 px-4 sm:px-6">
         {results && !loading && (
           <ResultsSection results={results} onReset={handleReset} />
         )}
       </main>
+
+      {/* Minimal Dark Footer */}
+      <footer className="mt-16 border-t border-white/10 px-4 py-6 text-sm text-zinc-400 sm:px-6">
+        <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-3 sm:flex-row">
+          <p>
+            &copy; {new Date().getFullYear()} VibeTrack
+            <span className="mx-2 text-zinc-600">&middot;</span>
+            Built by{" "}
+            <a
+              href="https://priyanshusuyal.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-zinc-200 underline-offset-4 transition hover:text-white hover:underline"
+            >
+              Priyanshu Suyal
+            </a>
+          </p>
+
+          <div className="flex items-center gap-5">
+            <a
+              href="https://github.com/Priyanshu12334"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 transition hover:text-white"
+            >
+              <Github className="h-4 w-4" />
+              <span>GitHub</span>
+            </a>
+            <a
+              href="https://www.linkedin.com/in/priyanshu-suyal-5732b224a"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 transition hover:text-white"
+            >
+              <Linkedin className="h-4 w-4" />
+              <span>LinkedIn</span>
+            </a>
+            <a
+              href="mailto:suyalpriyanshu2@gmail.com"
+              className="inline-flex items-center gap-1.5 transition hover:text-white"
+            >
+              <Mail className="h-4 w-4" />
+              <span>Contact</span>
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

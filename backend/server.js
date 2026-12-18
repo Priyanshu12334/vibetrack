@@ -13,17 +13,19 @@ const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.set("trust proxy", 1);
+
 app.use(cors());
 app.use(express.json());
 
-// Max 15 requests per hour per IP
+// Max 12 requests per 15 minutes per IP
 const analyzeLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 15,
+  windowMs: 15 * 60 * 1000,
+  max: 12,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
-    error: "Too many requests. You can analyze up to 15 photos per hour.",
+    error: "Too many vibe checks right now. Please wait a few minutes and try again.",
   },
 });
 
