@@ -1,9 +1,14 @@
 import { useRef, useState } from "react";
-import { ImageOff, RotateCcw, Sparkles } from "lucide-react";
+import { ImageOff, RefreshCw, RotateCcw, Sparkles } from "lucide-react";
 import CopyButton from "./CopyButton.jsx";
 import SongCard from "./SongCard.jsx";
 
-export default function ResultsSection({ results, onReset }) {
+export default function ResultsSection({
+  results,
+  onReset,
+  onRefreshSongs,
+  isRefreshing,
+}) {
   const audioRefs = useRef([]);
   const [playingIndex, setPlayingIndex] = useState(null);
 
@@ -51,25 +56,42 @@ export default function ResultsSection({ results, onReset }) {
   return (
     <section className="mx-auto mt-14 w-full max-w-4xl space-y-10 pb-16">
       {/* Mood Summary Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-zinc-900/90 via-zinc-900/65 to-zinc-950/90 p-6 backdrop-blur-xl sm:p-7">
+      <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-zinc-900/90 via-zinc-900/65 to-zinc-950/90 p-5 backdrop-blur-xl sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wider text-zinc-400 uppercase">
-              <Sparkles className="h-3.5 w-3.5 text-white" />
-              <span>Detected Vibe</span>
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-zinc-300 uppercase">
+              <Sparkles className="h-3 w-3 text-zinc-300" />
+              <span>
+                Detected Vibe
+                {results.detectedVibe ? `: ${results.detectedVibe}` : ""}
+              </span>
             </div>
-            <p className="font-display text-xl font-semibold tracking-tight text-white sm:text-2xl">
+            <p className="text-sm leading-relaxed font-medium text-zinc-200 sm:text-base">
               {results.moodSummary}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-medium text-zinc-100 transition hover:border-white/30 hover:bg-white hover:text-zinc-950 sm:text-sm"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Try Another Photo</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onRefreshSongs}
+              disabled={isRefreshing}
+              className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-medium text-zinc-100 transition hover:border-white/30 hover:bg-white hover:text-zinc-950 disabled:pointer-events-none disabled:opacity-50 sm:text-sm"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+              />
+              <span>{isRefreshing ? "Finding More..." : "More Songs"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onReset}
+              disabled={isRefreshing}
+              className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-medium text-zinc-100 transition hover:border-white/30 hover:bg-white hover:text-zinc-950 disabled:pointer-events-none disabled:opacity-50 sm:text-sm"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Try Another Photo</span>
+            </button>
+          </div>
         </div>
       </div>
 

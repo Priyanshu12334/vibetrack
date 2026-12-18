@@ -26,6 +26,11 @@ const RESPONSE_SCHEMA = {
       type: Type.STRING,
       description: "1 short line describing the photo vibe.",
     },
+    detectedVibe: {
+      type: Type.STRING,
+      description:
+        "2-4 words summarizing the photo's detected vibe, e.g. 'Moody • Evening Calm' or 'Warm • Golden Hour'.",
+    },
     captions: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
@@ -44,7 +49,14 @@ const RESPONSE_SCHEMA = {
       description: "Array of 7 candidate song objects.",
     },
   },
-  required: ["isValidSubject", "rejectionMessage", "moodSummary", "captions", "songs"],
+  required: [
+    "isValidSubject",
+    "rejectionMessage",
+    "detectedVibe",
+    "moodSummary",
+    "captions",
+    "songs",
+  ],
 };
 
 function sleep(ms) {
@@ -68,70 +80,51 @@ const LANGUAGE_RULES = {
     "STRICT LANGUAGE RULE (MIXED): You MUST return 7 candidate songs split strictly across ALL 3 languages: 3 Hindi + 2 Punjabi + 2 English (ordered or interleaved so the final 5 working tracks ALWAYS include Hindi, Punjabi, AND English songs).",
 };
 
-const VIBE_HINTS = {
-  Aesthetic: "dreamy, indie, soft, poetic, lo-fi, atmospheric",
-  Romantic: "love, affectionate, heartfelt, warm, couple vibes",
-  Sad: "heartbreak, emotional, melancholic, lonely, soulful",
-  Chill: "relaxed, laid-back, easygoing, calm, evening drive",
-  Swag: "confident, energetic, bold, attitude, hype, flex",
-};
-
-const VIBE_RULES = {
-  Swag: 'HARD VIBE REQUIREMENT (Swag — confident, energetic, bold, attitude, hype, flex): ALL 7 tracks and ALL 5 captions MUST be hype, flex, energetic, bass-heavy tracks (e.g., "Ashke", "Pokito", "Jackpot", "Louis V", "Kaali Hoodie", "Kalaastar", "Wakhra Swag", "Timeless", "Daddy Cool"). DO NOT include slow, sad, or heartbreak songs.',
-  Romantic:
-    'HARD VIBE REQUIREMENT (Romantic — love, affectionate, heartfelt, warm, couple vibes): ALL 7 tracks and ALL 5 captions MUST be soft, love, soulful tracks (e.g., "High On You", "Ik Phul Motiya", "Deewane", "Arz Kiya Hai", "Jo Tum Mere Ho", "Deewaniyat", "Qubool", "Die With A Smile", "Birds of a Feather"). DO NOT include breakup, sad, or heartbreak songs.',
-  Sad: 'HARD VIBE REQUIREMENT (Sad — heartbreak, emotional, melancholic, lonely, soulful): ALL 7 tracks and ALL 5 captions MUST be emotional, heartbreak tracks (e.g., "Barbaad", "Gehra Hua", "Fitratein", "Lose Control", "Siyaal", "Mirror Knows"). DO NOT include hype, party, or upbeat flex songs.',
-  Chill:
-    'HARD VIBE REQUIREMENT (Chill — relaxed, laid-back, easygoing, calm, evening drive): ONLY return smooth, relaxed, feel-good, lo-fi, effortless groove tracks and chill captions (e.g., "Kasturi", "Sitaare", "Espresso", "Saturn", "Never Left", "420 Miles", "Deewane"). STRICTLY FORBID sad, heartbreak, crying, melancholic, or emotional breakup songs (DO NOT include "Barbaad", "Gehra Hua", "Fitratein", "Lose Control", "Siyaal", "Mirror Knows").',
-  Aesthetic:
-    'HARD VIBE REQUIREMENT (Aesthetic — dreamy, indie, soft, poetic, lo-fi, atmospheric): ALL 7 tracks and ALL 5 captions MUST be dreamy, atmospheric, main-character tracks (e.g., "Birds of a Feather", "Beautiful Things", "Good Luck, Babe!", "Apple", "Dopamine", "No Shortcut", "Sitaare", "Deewane").',
-};
-
-const TRENDING_REFERENCE_POOL = [
-  "2026 TRENDING INSTAGRAM REELS REFERENCE POOL (ONLY pick tracks from this pool that strictly match the selected language AND vibe — never pick a mismatched-mood song from this list):",
-  '- Punjabi: Diljit Dosanjh ("Pokito"), Karan Aujla ("Ashke"), Cheema Y ("Jackpot", "Luxury", "Louis V", "Komagata Maru"), Shubh ("Never Left"), Guru Randhawa ("Dopamine"), Sidhu Moose Wala ("Kaali Hoodie", "Ghostface Killah"), Prem Dhillon ("Ik Phul Motiya", "Mirror Knows", "Siyaal", "Can\'t Stay Mad"), Jasmine Sandlas ("Laavan", "Jee Nai Lagda"), Arjan Dhillon ("No Shortcut", "420 Miles"), Jind Universe ("High On You"), Navaan Sandhu ("Deewane").',
-  '- Hindi: Arijit Singh ("Gehra Hua", "Sitaare", "Kasturi", "Fitratein"), Neha Kakkar, Shreya Ghoshal, Jubin Nautiyal ("Barbaad"), Darshan Raval, Anuv Jain ("Arz Kiya Hai", "Jo Tum Mere Ho"), Vishal Mishra ("Deewaniyat", "Qubool"), Yo Yo Honey Singh ("Kalaastar"), Badshah ("Wakhra Swag"), King ("Daddy Cool").',
-  '- English: Taylor Swift, Sabrina Carpenter ("Espresso", "Please Please Please"), Billie Eilish ("Birds of a Feather"), Chappell Roan ("Good Luck, Babe!"), The Weeknd ("Timeless"), Bruno Mars & Lady Gaga ("Die With A Smile"), Benson Boone ("Beautiful Things"), Teddy Swims ("Lose Control"), SZA ("Saturn"), Charli XCX ("Apple").',
-].join("\n");
-
 /**
- * Build the Gen-Z music curator prompt incorporating optional language and vibe filters.
+ * Build the Gen-Z music curator prompt incorporating language and optional excluded songs.
  * Used identically for both Gemini and Groq Vision fallback.
  * @param {string | undefined} language
- * @param {string | undefined} vibe
+ * @param {string[]} [excludeSongs]
  * @returns {string}
  */
-function buildCuratorPrompt(language, vibe) {
+function buildCuratorPrompt(language, excludeSongs = []) {
   const languageInstruction =
     LANGUAGE_RULES[language] || LANGUAGE_RULES.Mixed;
 
-  const vibeOverride = vibe
-    ? `STRICT OVERRIDE: The user has explicitly selected the vibe: '${vibe}' (${VIBE_HINTS[vibe]}). ALL recommended songs and ALL 5 captions MUST strictly match a '${vibe}' mood/energy, even if the photo itself looks different. Do NOT ignore this override.`
-    : "Target vibe/aesthetic: match the natural mood of the photo using the trending reference pool.";
-
-  const vibeInstruction = vibe ? VIBE_RULES[vibe] : "";
+  const excludeInstruction =
+    Array.isArray(excludeSongs) && excludeSongs.length > 0
+      ? `- STRICT EXCLUSION: Do NOT repeat or suggest any of these previously shown songs (or alternate versions of them): ${excludeSongs
+          .map((t) => `"${t}"`)
+          .join(", ")}.`
+      : "";
 
   return [
-    "You are a Gen-Z music curator with immaculate taste for Instagram stories, Reels, and photo dumps.",
+    "You are a Gen-Z music curator with immaculate taste for Instagram stories, Reels, photo dumps, and WhatsApp Status.",
     "First, validate the photo subject:",
     "- Set isValidSubject to true ONLY if the photo features a living subject such as a human(s), portrait, selfie, group photo, or animal/pet.",
     "- Set isValidSubject to false for screenshots, text, UI/websites, memes, logos, food, objects, or empty scenes.",
-    '- If isValidSubject is false, set rejectionMessage to a friendly short message like "Please upload a photo of a person, group, or pet to match the vibe.", set moodSummary to "", and return empty arrays [] for captions and songs.',
+    '- If isValidSubject is false, set rejectionMessage to a friendly short message like "Please upload a photo of a person, group, or pet to match the vibe.", set detectedVibe and moodSummary to "", and return empty arrays [] for captions and songs.',
     "",
     "When isValidSubject is true:",
     '- Set rejectionMessage to "".',
-    "- Analyze the photo's lighting, colors, outfit, pose, setting, energy, and emotion.",
+    "- Carefully inspect the EXACT visual details of the photo: lighting, time of day, setting/scenery, outfit, pose, facial expression, and whether it is a solo shot, couple, friends, or pet.",
     languageInstruction,
-    vibeOverride,
-    ...(vibeInstruction ? [vibeInstruction] : []),
-    "- BOTH the language rule and vibe requirement are mandatory simultaneously.",
-    TRENDING_REFERENCE_POOL,
+    "- Tailor every song and caption genuinely to those exact visual details instead of generic picks.",
+    "- Avoid cliché/overused defaults unless they truly fit the exact photo. Do NOT keep returning the same 3-4 mainstream tracks for every photo.",
+    "- Prioritize fresh, diverse, aesthetically fitting tracks that real users actually use on Instagram Stories/Reels and WhatsApp Status in the chosen language.",
+    "- Ensure all 7 candidate songs (and the final 5) feel distinct in energy/sub-genre while strictly matching the photo's detected vibe.",
+    "- STRICT ACCURACY RULES:",
+    "  * ONLY recommend 100% REAL, officially released songs with their EXACT real song title and EXACT primary artist name. NEVER invent, mix up, or hallucinate song titles or pair a song with the wrong artist.",
+    "  * If you are not 100% sure a song exists by that exact artist, do NOT include it. Pick another well-known real track that fits the photo's mood instead.",
+    "  * Do not confuse artists/tracks from similar genres or movies.",
+    ...(excludeInstruction ? [excludeInstruction] : []),
     "- Return strict JSON with exact keys:",
     "  * isValidSubject: boolean",
     "  * rejectionMessage: string",
-    `  * moodSummary: 1 short, punchy line describing the photo's vibe${vibe ? ` framed through the '${vibe}' mood` : ""}.`,
-    `  * captions: array of exactly 5 short, punchy, one-line Gen-Z Instagram captions (max ~6-8 words each so each fits on one line) that match the photo's outfit/pose/lighting${vibe ? ` AND strictly reflect the '${vibe}' mood/energy` : ""} — no generic cringe quotes.`,
-    `  * songs: array of exactly 7 objects { "title": string, "artist": string } prioritizing the 2026 trending reference pool above while strictly following BOTH the language rule and ${vibe ? `the '${vibe}' vibe override` : "the photo's mood"}.`,
+    '  * detectedVibe: short 2-4 word vibe tag (e.g., "Moody • Evening Calm", "Warm • Golden Hour", "Soft • Indie Aesthetic").',
+    "  * moodSummary: 1 short, punchy line describing the photo's vibe.",
+    "  * captions: array of exactly 5 short, punchy, one-line Gen-Z Instagram captions (max ~6-8 words each so each fits on one line) that directly match the photo's outfit, pose, lighting, and setting — no generic cringe quotes.",
+    '  * songs: array of exactly 7 objects { "title": string, "artist": string } for real, well-known tracks that strictly follow the language rule and genuinely match this specific photo.',
   ].join("\n");
 }
 
@@ -161,7 +154,11 @@ function parseVibeResponse(rawText) {
     throw new Error("Response did not match the expected JSON structure.");
   }
 
-  return parsed;
+  return {
+    ...parsed,
+    detectedVibe:
+      typeof parsed.detectedVibe === "string" ? parsed.detectedVibe : "",
+  };
 }
 
 /**
@@ -216,9 +213,9 @@ async function analyzeWithGroq({ base64Image, mimeType, prompt }) {
 
 /**
  * Analyze an image buffer with Gemini (primary) and fall back to Groq Vision API if all Gemini models fail.
- * @param {{ buffer: Buffer, mimeType: string, language?: string, vibe?: string }} params
+ * @param {{ buffer: Buffer, mimeType: string, language?: string, excludeSongs?: string[] }} params
  */
-export async function analyzeImageVibe({ buffer, mimeType, language, vibe }) {
+export async function analyzeImageVibe({ buffer, mimeType, language, excludeSongs = [] }) {
   const geminiApiKey = process.env.GEMINI_API_KEY;
   const groqApiKey = process.env.GROQ_API_KEY;
 
@@ -229,7 +226,7 @@ export async function analyzeImageVibe({ buffer, mimeType, language, vibe }) {
   }
 
   const base64Image = buffer.toString("base64");
-  const prompt = buildCuratorPrompt(language, vibe);
+  const prompt = buildCuratorPrompt(language, excludeSongs);
   let lastError = null;
 
   if (geminiApiKey) {

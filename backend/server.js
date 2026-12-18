@@ -7,7 +7,6 @@ import { analyzeImageVibe } from "./services/geminiService.js";
 import { enrichSongsWithItunes } from "./services/itunesService.js";
 
 const ALLOWED_LANGUAGES = ["Hindi", "Punjabi", "English", "Mixed"];
-const ALLOWED_VIBES = ["Aesthetic", "Romantic", "Sad", "Chill", "Swag"];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
 const app = express();
@@ -57,6 +56,24 @@ function normalizeOption(value, allowedValues) {
   return allowedValues.find((item) => item.toLowerCase() === normalized) ?? null;
 }
 
+function parseExcludeSongs(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item).trim()).filter(Boolean);
+  }
+  const str = String(raw).trim();
+  if (!str) return [];
+  try {
+    const parsed = JSON.parse(str);
+    if (Array.isArray(parsed)) {
+      return parsed.map((item) => String(item).trim()).filter(Boolean);
+    }
+  } catch {
+    // Fall back to comma-separated list
+  }
+  return str.split(",").map((item) => item.trim()).filter(Boolean);
+}
+
 app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res, next) => {
   try {
     if (!req.file) {
@@ -70,20 +87,17 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
       });
     }
 
-    const vibe = normalizeOption(req.body?.vibe, ALLOWED_VIBES);
-    if (vibe === null) {
-      return res.status(400).json({
-        error: `Invalid vibe. Allowed values: ${ALLOWED_VIBES.join(", ")}.`,
-      });
-    }
-
-    console.log("[Analyze]", { language: language || "Mixed", vibe: vibe || "auto" });
+    const excludeSongs = parseExcludeSongs(req.body?.excludeSongs);
+    console.log("[Analyze]", {
+      language: language || "Mixed",
+      excludeCount: excludeSongs.length,
+    });
 
     const analysis = await analyzeImageVibe({
       buffer: req.file.buffer,
       mimeType: req.file.mimetype,
       language,
-      vibe,
+      excludeSongs,
     });
 
     if (analysis.isValidSubject === false) {
@@ -92,6 +106,7 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
         rejectionMessage:
           analysis.rejectionMessage ||
           "Please upload a photo of a person, group, or pet to match the vibe.",
+        detectedVibe: "",
         moodSummary: "",
         captions: [],
         songs: [],
@@ -99,13 +114,22 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
     }
 
     const enrichedSongs = await enrichSongsWithItunes(analysis.songs);
-    const workingSongs = enrichedSongs
-      .filter((song) => Boolean(song.previewUrl && song.coverUrl))
-      .slice(0, 5);
+    const excludeSet = new Set(excludeSongs.map((s) => s.toLowerCase()));
+    const playableSongs = enrichedSongs.filter((song) =>
+      Boolean(song.previewUrl && song.coverUrl)
+    );
+    const freshSongs = playableSongs.filter(
+      (song) => !excludeSet.has(String(song.title || "").trim().toLowerCase())
+    );
+    const fallbackSongs = playableSongs.filter((song) =>
+      excludeSet.has(String(song.title || "").trim().toLowerCase())
+    );
+    const workingSongs = [...freshSongs, ...fallbackSongs].slice(0, 5);
 
     return res.json({
       isValidSubject: true,
       rejectionMessage: "",
+      detectedVibe: analysis.detectedVibe || "",
       moodSummary: analysis.moodSummary,
       captions: analysis.captions,
       songs: workingSongs,

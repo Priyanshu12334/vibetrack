@@ -55,7 +55,7 @@ export default function ImageUploadZone({
   if (previewUrl) {
     return (
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/60 p-3 backdrop-blur-xl transition-all duration-300">
-        <div className="relative flex items-center justify-center overflow-hidden rounded-xl bg-zinc-950">
+        <div className="relative flex h-56 items-center justify-center overflow-hidden rounded-xl bg-zinc-950 sm:h-64">
           {/* Blurred ambient backdrop for portrait/non-16:9 photos */}
           <img
             src={previewUrl}
@@ -71,7 +71,7 @@ export default function ImageUploadZone({
           <img
             src={previewUrl}
             alt="Selected photo preview"
-            className="relative z-10 max-h-80 w-full object-contain"
+            className="relative z-10 h-full w-full object-contain"
           />
           <button
             type="button"
@@ -121,7 +121,7 @@ export default function ImageUploadZone({
       onDrop={handleDrop}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
-      className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-12 text-center backdrop-blur-xl transition-all duration-300 sm:py-16 ${
+      className={`group relative flex h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-6 text-center backdrop-blur-xl transition-all duration-300 sm:h-64 ${
         isDragging
           ? "border-white/50 bg-white/[0.07] scale-[1.01]"
           : "border-white/15 bg-zinc-900/45 hover:border-white/30 hover:bg-zinc-900/65"

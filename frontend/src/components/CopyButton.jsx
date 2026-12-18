@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 
 export default function CopyButton({ text, label = "Copy", className = "" }) {
   const [copied, setCopied] = useState(false);
@@ -36,10 +36,7 @@ export default function CopyButton({ text, label = "Copy", className = "" }) {
       } ${className}`}
     >
       {copied ? (
-        <>
-          <Check className="h-3.5 w-3.5" />
-          <span>Copied</span>
-        </>
+        <span>Copied! ✓</span>
       ) : (
         <>
           <Copy className="h-3.5 w-3.5" />

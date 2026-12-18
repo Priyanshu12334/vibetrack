@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { ExternalLink, Music, Pause, Play } from "lucide-react";
+import CopyButton from "./CopyButton.jsx";
 
 function SpotifyIcon({ className = "h-3.5 w-3.5" }) {
   return (
@@ -103,16 +104,23 @@ export default function SongCard({
             <p className="truncate text-sm text-zinc-400">{song.artist}</p>
           </div>
 
-          <a
-            href={spotifySearchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/15 hover:text-emerald-300 sm:px-3.5 sm:py-1.5 sm:text-xs"
-          >
-            <SpotifyIcon className="h-3 w-3 text-emerald-400 sm:h-3.5 sm:w-3.5" />
-            <span>Listen on Spotify</span>
-            <ExternalLink className="h-2.5 w-2.5 opacity-70 sm:h-3 sm:w-3" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <CopyButton
+              text={`${song.title} - ${song.artist}`}
+              label="Copy"
+              className="px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs"
+            />
+            <a
+              href={spotifySearchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/15 hover:text-emerald-300 sm:px-3.5 sm:py-1.5 sm:text-xs"
+            >
+              <SpotifyIcon className="h-3 w-3 text-emerald-400 sm:h-3.5 sm:w-3.5" />
+              <span>Listen on Spotify</span>
+              <ExternalLink className="h-2.5 w-2.5 opacity-70 sm:h-3 sm:w-3" />
+            </a>
+          </div>
         </div>
       </div>
 

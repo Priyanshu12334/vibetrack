@@ -22,8 +22,9 @@ export default function App() {
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [language, setLanguage] = useState("Mixed");
-  const [vibe, setVibe] = useState("");
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [shownSongs, setShownSongs] = useState([]);
   const [error, setError] = useState(null);
   const [results, setResults] = useState(null);
   const resultsRef = useRef(null);
@@ -50,6 +51,7 @@ export default function App() {
     setImageFile(file);
     setPreviewUrl(URL.createObjectURL(file));
     setResults(null);
+    setShownSongs([]);
     setError(null);
   };
 
@@ -60,52 +62,62 @@ export default function App() {
     setImageFile(null);
     setPreviewUrl(null);
     setResults(null);
+    setShownSongs([]);
     setError(null);
   };
 
   const handleReset = () => {
     handleRemoveImage();
     setLanguage("Mixed");
-    setVibe("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const fetchAnalysis = async (excludeList = []) => {
+    const formData = new FormData();
+    formData.append("image", imageFile);
+    if (language) {
+      formData.append("language", language);
+    }
+    if (excludeList.length > 0) {
+      formData.append("excludeSongs", JSON.stringify(excludeList));
+    }
+
+    const response = await fetch(API_URL, {
+      method: "POST",
+      body: formData,
+    });
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const rawMsg = data?.error || "";
+      const isServerBusy =
+        response.status >= 500 ||
+        /503|500|UNAVAILABLE|^\s*\{/i.test(rawMsg);
+      throw new Error(
+        isServerBusy
+          ? "Servers are a bit busy right now. Please tap Try Again in a few seconds."
+          : rawMsg || `Request failed with status ${response.status}.`
+      );
+    }
+
+    return data;
+  };
+
   const handleAnalyze = async () => {
-    if (!imageFile || loading) return;
+    if (!imageFile || loading || refreshing) return;
 
     setLoading(true);
     setError(null);
     setResults(null);
+    setShownSongs([]);
 
     try {
-      const formData = new FormData();
-      formData.append("image", imageFile);
-      if (language) {
-        formData.append("language", language);
-      }
-      if (vibe) {
-        formData.append("vibe", vibe);
-      }
-
-      const response = await fetch(API_URL, {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        const rawMsg = data?.error || "";
-        const isServerBusy =
-          response.status >= 500 ||
-          /503|500|UNAVAILABLE|^\s*\{/i.test(rawMsg);
-        throw new Error(
-          isServerBusy
-            ? "Servers are a bit busy right now. Please tap Try Again in a few seconds."
-            : rawMsg || `Request failed with status ${response.status}.`
-        );
-      }
-
+      const data = await fetchAnalysis([]);
+      const titles = Array.isArray(data?.songs)
+        ? data.songs.map((s) => s.title).filter(Boolean)
+        : [];
+      setShownSongs(titles);
       setResults(data);
       scrollToResults();
     } catch (err) {
@@ -118,6 +130,32 @@ export default function App() {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleMoreSongs = async () => {
+    if (!imageFile || loading || refreshing) return;
+
+    setRefreshing(true);
+    setError(null);
+
+    try {
+      const data = await fetchAnalysis(shownSongs);
+      const newTitles = Array.isArray(data?.songs)
+        ? data.songs.map((s) => s.title).filter(Boolean)
+        : [];
+      setShownSongs((prev) => [...new Set([...prev, ...newTitles])]);
+      setResults(data);
+    } catch (err) {
+      const msg = err?.message || "";
+      const isServerBusy = /503|500|UNAVAILABLE|^\s*\{/i.test(msg);
+      setError(
+        isServerBusy
+          ? "Servers are a bit busy right now. Please tap Try Again in a few seconds."
+          : msg || "Something went wrong while fetching more songs."
+      );
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -163,9 +201,7 @@ export default function App() {
               <FilterPills
                 language={language}
                 onLanguageChange={setLanguage}
-                vibe={vibe}
-                onVibeChange={setVibe}
-                disabled={loading}
+                disabled={loading || refreshing}
               />
 
               {error && (
@@ -207,7 +243,12 @@ export default function App() {
       {/* Main Content: Results (no grid background here) */}
       <main ref={resultsRef} className="flex-1 scroll-mt-6 px-4 sm:px-6">
         {results && !loading && (
-          <ResultsSection results={results} onReset={handleReset} />
+          <ResultsSection
+            results={results}
+            onReset={handleReset}
+            onRefreshSongs={handleMoreSongs}
+            isRefreshing={refreshing}
+          />
         )}
       </main>
 
