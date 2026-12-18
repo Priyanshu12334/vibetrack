@@ -77,6 +77,8 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
       });
     }
 
+    console.log("[Analyze]", { language: language || "Mixed", vibe: vibe || "auto" });
+
     const analysis = await analyzeImageVibe({
       buffer: req.file.buffer,
       mimeType: req.file.mimetype,

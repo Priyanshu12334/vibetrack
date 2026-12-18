@@ -68,19 +68,27 @@ const LANGUAGE_RULES = {
     "STRICT LANGUAGE RULE (MIXED): You MUST return 7 candidate songs split strictly across ALL 3 languages: 3 Hindi + 2 Punjabi + 2 English (ordered or interleaved so the final 5 working tracks ALWAYS include Hindi, Punjabi, AND English songs).",
 };
 
+const VIBE_HINTS = {
+  Aesthetic: "dreamy, indie, soft, poetic, lo-fi, atmospheric",
+  Romantic: "love, affectionate, heartfelt, warm, couple vibes",
+  Sad: "heartbreak, emotional, melancholic, lonely, soulful",
+  Chill: "relaxed, laid-back, easygoing, calm, evening drive",
+  Swag: "confident, energetic, bold, attitude, hype, flex",
+};
+
 const VIBE_RULES = {
-  Swag: 'HARD VIBE REQUIREMENT (Swag — strictly OVERRIDES the photo\'s facial expression or dark lighting): ALL 7 tracks MUST be hype, flex, energetic, bass-heavy tracks (e.g., "Ashke", "Pokito", "Jackpot", "Louis V", "Kaali Hoodie", "Kalaastar", "Wakhra Swag", "Timeless", "Daddy Cool"). DO NOT include slow, sad, or heartbreak songs.',
+  Swag: 'HARD VIBE REQUIREMENT (Swag — confident, energetic, bold, attitude, hype, flex): ALL 7 tracks and ALL 5 captions MUST be hype, flex, energetic, bass-heavy tracks (e.g., "Ashke", "Pokito", "Jackpot", "Louis V", "Kaali Hoodie", "Kalaastar", "Wakhra Swag", "Timeless", "Daddy Cool"). DO NOT include slow, sad, or heartbreak songs.',
   Romantic:
-    'HARD VIBE REQUIREMENT (Romantic — strictly OVERRIDES the photo\'s facial expression or dark lighting): ALL 7 tracks MUST be soft, love, soulful tracks (e.g., "High On You", "Ik Phul Motiya", "Deewane", "Arz Kiya Hai", "Jo Tum Mere Ho", "Deewaniyat", "Qubool", "Die With A Smile", "Birds of a Feather"). DO NOT include breakup, sad, or heartbreak songs.',
-  Sad: 'HARD VIBE REQUIREMENT (Sad — strictly OVERRIDES the photo\'s facial expression or dark lighting): ALL 7 tracks MUST be emotional, heartbreak tracks (e.g., "Barbaad", "Gehra Hua", "Fitratein", "Lose Control", "Siyaal", "Mirror Knows").',
+    'HARD VIBE REQUIREMENT (Romantic — love, affectionate, heartfelt, warm, couple vibes): ALL 7 tracks and ALL 5 captions MUST be soft, love, soulful tracks (e.g., "High On You", "Ik Phul Motiya", "Deewane", "Arz Kiya Hai", "Jo Tum Mere Ho", "Deewaniyat", "Qubool", "Die With A Smile", "Birds of a Feather"). DO NOT include breakup, sad, or heartbreak songs.',
+  Sad: 'HARD VIBE REQUIREMENT (Sad — heartbreak, emotional, melancholic, lonely, soulful): ALL 7 tracks and ALL 5 captions MUST be emotional, heartbreak tracks (e.g., "Barbaad", "Gehra Hua", "Fitratein", "Lose Control", "Siyaal", "Mirror Knows"). DO NOT include hype, party, or upbeat flex songs.',
   Chill:
-    'HARD VIBE REQUIREMENT (Chill — strictly OVERRIDES the photo\'s facial expression or dark lighting): ONLY return smooth, relaxed, feel-good, lo-fi, effortless groove tracks (e.g., "Kasturi", "Sitaare", "Espresso", "Saturn", "Never Left", "420 Miles", "Deewane"). STRICTLY FORBID sad, heartbreak, crying, melancholic, or emotional breakup songs (DO NOT include "Barbaad", "Gehra Hua", "Fitratein", "Lose Control", "Siyaal", "Mirror Knows").',
+    'HARD VIBE REQUIREMENT (Chill — relaxed, laid-back, easygoing, calm, evening drive): ONLY return smooth, relaxed, feel-good, lo-fi, effortless groove tracks and chill captions (e.g., "Kasturi", "Sitaare", "Espresso", "Saturn", "Never Left", "420 Miles", "Deewane"). STRICTLY FORBID sad, heartbreak, crying, melancholic, or emotional breakup songs (DO NOT include "Barbaad", "Gehra Hua", "Fitratein", "Lose Control", "Siyaal", "Mirror Knows").',
   Aesthetic:
-    'HARD VIBE REQUIREMENT (Aesthetic — strictly OVERRIDES the photo\'s facial expression or dark lighting): ALL 7 tracks MUST be dreamy, atmospheric, main-character tracks (e.g., "Birds of a Feather", "Beautiful Things", "Good Luck, Babe!", "Apple", "Dopamine", "No Shortcut", "Sitaare", "Deewane").',
+    'HARD VIBE REQUIREMENT (Aesthetic — dreamy, indie, soft, poetic, lo-fi, atmospheric): ALL 7 tracks and ALL 5 captions MUST be dreamy, atmospheric, main-character tracks (e.g., "Birds of a Feather", "Beautiful Things", "Good Luck, Babe!", "Apple", "Dopamine", "No Shortcut", "Sitaare", "Deewane").',
 };
 
 const TRENDING_REFERENCE_POOL = [
-  "2026 TRENDING INSTAGRAM REELS REFERENCE POOL (prioritize these heavily, matching them to the selected language & vibe):",
+  "2026 TRENDING INSTAGRAM REELS REFERENCE POOL (ONLY pick tracks from this pool that strictly match the selected language AND vibe — never pick a mismatched-mood song from this list):",
   '- Punjabi: Diljit Dosanjh ("Pokito"), Karan Aujla ("Ashke"), Cheema Y ("Jackpot", "Luxury", "Louis V", "Komagata Maru"), Shubh ("Never Left"), Guru Randhawa ("Dopamine"), Sidhu Moose Wala ("Kaali Hoodie", "Ghostface Killah"), Prem Dhillon ("Ik Phul Motiya", "Mirror Knows", "Siyaal", "Can\'t Stay Mad"), Jasmine Sandlas ("Laavan", "Jee Nai Lagda"), Arjan Dhillon ("No Shortcut", "420 Miles"), Jind Universe ("High On You"), Navaan Sandhu ("Deewane").',
   '- Hindi: Arijit Singh ("Gehra Hua", "Sitaare", "Kasturi", "Fitratein"), Neha Kakkar, Shreya Ghoshal, Jubin Nautiyal ("Barbaad"), Darshan Raval, Anuv Jain ("Arz Kiya Hai", "Jo Tum Mere Ho"), Vishal Mishra ("Deewaniyat", "Qubool"), Yo Yo Honey Singh ("Kalaastar"), Badshah ("Wakhra Swag"), King ("Daddy Cool").',
   '- English: Taylor Swift, Sabrina Carpenter ("Espresso", "Please Please Please"), Billie Eilish ("Birds of a Feather"), Chappell Roan ("Good Luck, Babe!"), The Weeknd ("Timeless"), Bruno Mars & Lady Gaga ("Die With A Smile"), Benson Boone ("Beautiful Things"), Teddy Swims ("Lose Control"), SZA ("Saturn"), Charli XCX ("Apple").',
@@ -97,9 +105,11 @@ function buildCuratorPrompt(language, vibe) {
   const languageInstruction =
     LANGUAGE_RULES[language] || LANGUAGE_RULES.Mixed;
 
-  const vibeInstruction =
-    (vibe && VIBE_RULES[vibe]) ||
-    "Target vibe/aesthetic: match the natural mood of the photo using the trending reference pool.";
+  const vibeOverride = vibe
+    ? `STRICT OVERRIDE: The user has explicitly selected the vibe: '${vibe}' (${VIBE_HINTS[vibe]}). ALL recommended songs and ALL 5 captions MUST strictly match a '${vibe}' mood/energy, even if the photo itself looks different. Do NOT ignore this override.`
+    : "Target vibe/aesthetic: match the natural mood of the photo using the trending reference pool.";
+
+  const vibeInstruction = vibe ? VIBE_RULES[vibe] : "";
 
   return [
     "You are a Gen-Z music curator with immaculate taste for Instagram stories, Reels, and photo dumps.",
@@ -112,16 +122,16 @@ function buildCuratorPrompt(language, vibe) {
     '- Set rejectionMessage to "".',
     "- Analyze the photo's lighting, colors, outfit, pose, setting, energy, and emotion.",
     languageInstruction,
-    vibeInstruction,
-    "- If the user selected a vibe, it strictly OVERRIDES the photo's facial expression or dark lighting.",
+    vibeOverride,
+    ...(vibeInstruction ? [vibeInstruction] : []),
     "- BOTH the language rule and vibe requirement are mandatory simultaneously.",
     TRENDING_REFERENCE_POOL,
     "- Return strict JSON with exact keys:",
     "  * isValidSubject: boolean",
     "  * rejectionMessage: string",
-    "  * moodSummary: 1 short, punchy line describing the photo's vibe.",
-    "  * captions: array of exactly 5 short, punchy, one-line Gen-Z Instagram captions (max ~6-8 words each so each fits on one line) that directly match the exact outfit, pose, lighting, and vibe visible in the photo — no generic cringe quotes.",
-    '  * songs: array of exactly 7 objects { "title": string, "artist": string } prioritizing the 2026 trending reference pool above while strictly following BOTH the language rule and vibe requirement.',
+    `  * moodSummary: 1 short, punchy line describing the photo's vibe${vibe ? ` framed through the '${vibe}' mood` : ""}.`,
+    `  * captions: array of exactly 5 short, punchy, one-line Gen-Z Instagram captions (max ~6-8 words each so each fits on one line) that match the photo's outfit/pose/lighting${vibe ? ` AND strictly reflect the '${vibe}' mood/energy` : ""} — no generic cringe quotes.`,
+    `  * songs: array of exactly 7 objects { "title": string, "artist": string } prioritizing the 2026 trending reference pool above while strictly following BOTH the language rule and ${vibe ? `the '${vibe}' vibe override` : "the photo's mood"}.`,
   ].join("\n");
 }
 
