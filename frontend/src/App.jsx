@@ -137,7 +137,8 @@ export default function App() {
             VibeTrack
           </h1>
           <p className="mx-auto mt-3 max-w-lg text-sm text-zinc-400 sm:text-base">
-            Drop a photo. Get the vibe, 5 perfect songs &amp; captions.
+            No more scrolling for the right song&mdash;upload a photo and match
+            tracks for your Stories, Posts &amp; Status.
           </p>
         </div>
 
