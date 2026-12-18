@@ -2,6 +2,8 @@ const ITUNES_SEARCH_URL = "https://itunes.apple.com/search";
 const REQUEST_DELAY_MS = 150;
 const UNWANTED_VERSION_REGEX =
   /\b(vocals?\s*only|a\s*cappella|acapella|instrumental|karaoke|slowed|reverb|remix|sped\s*up|nightcore|8d\s*audio)\b/i;
+const COMPILATION_ALBUM_REGEX =
+  /\b(heartbeats|bollywood|hits|essentials|collection|best\s*of|top\s*\d+|romantic|sad\s*songs|lo-?fi|remix|slowed|mashup|jukebox|anthology|platinum|superhits|evergreen)\b/i;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -154,9 +156,20 @@ async function fetchWithRetry(url) {
 }
 
 /**
- * Look up a single song on the iTunes Search API (India storefront, limit 8).
- * Prioritizes original studio tracks (rejecting Vocals Only, Instrumental, Karaoke,
- * Slowed, Reverb, Remix) that accurately match both title and artist.
+ * Return true if the album/collection looks like a generic compilation rather than
+ * an original single or movie soundtrack release.
+ * @param {{ collectionName?: string }} candidate
+ * @returns {boolean}
+ */
+function isCompilationAlbum(candidate) {
+  return COMPILATION_ALBUM_REGEX.test(candidate?.collectionName || "");
+}
+
+/**
+ * Look up a single song on the iTunes Search API (India storefront, limit 10).
+ * Prioritizes original studio singles/soundtracks (rejecting Vocals Only, Instrumental,
+ * Karaoke, Slowed, Reverb, Remix, and generic compilation albums) that accurately match
+ * both title and artist.
  * @param {{ title: string, artist: string }} song
  */
 async function enrichSongWithItunes(song) {
@@ -164,7 +177,7 @@ async function enrichSongWithItunes(song) {
     term: `${song.title} ${song.artist}`.trim(),
     entity: "song",
     country: "IN",
-    limit: "8",
+    limit: "10",
   });
 
   try {
@@ -178,10 +191,14 @@ async function enrichSongWithItunes(song) {
         isAccurateMatch(item, song)
     );
 
+    const nonCompilations = accurateMatches.filter(
+      (item) => !isCompilationAlbum(item)
+    );
+    const pool = nonCompilations.length > 0 ? nonCompilations : accurateMatches;
+
     // Prefer clean studio titles without extra parenthetical tags first
     const match =
-      accurateMatches.find((item) => !/[\(\[]/.test(item.trackName || "")) ??
-      accurateMatches[0];
+      pool.find((item) => !/[\(\[]/.test(item.trackName || "")) ?? pool[0];
 
     if (!match) {
       console.warn(

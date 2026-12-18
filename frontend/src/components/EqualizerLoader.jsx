@@ -8,11 +8,11 @@ const LOADING_MESSAGES = [
     subtitle: "Matching your photo with 5 trending songs & captions",
   },
   {
-    title: "Scanning lighting, outfit & overall vibe...",
+    title: "Scanning lighting, outfit and overall vibe...",
     subtitle: "Picking tracks that actually hit right",
   },
   {
-    title: "Filtering viral Instagram & trending tracks...",
+    title: "Filtering viral Instagram and trending tracks...",
     subtitle: "No filler songs, only pure vibe",
   },
   {

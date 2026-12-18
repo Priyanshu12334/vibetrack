@@ -71,13 +71,13 @@ function isUnavailableError(err) {
 
 const LANGUAGE_RULES = {
   Hindi:
-    "STRICT LANGUAGE RULE: ALL 8 candidate songs MUST be strictly Hindi tracks. Zero Punjabi or English songs.",
+    "STRICT LANGUAGE RULE (HINDI ONLY): ALL 8 candidate songs MUST be 100% Hindi tracks (Bollywood / Indian Hindi Indie). ZERO Punjabi songs and ZERO English songs are allowed in Hindi mode.",
   Punjabi:
-    "STRICT LANGUAGE RULE: ALL 8 candidate songs MUST be strictly Punjabi tracks. Zero Hindi or English songs.",
+    "STRICT LANGUAGE RULE (PUNJABI ONLY): ALL 8 candidate songs MUST be 100% Punjabi tracks. ZERO Hindi songs and ZERO English songs are allowed in Punjabi mode.",
   English:
-    "STRICT LANGUAGE RULE: ALL 8 candidate songs MUST be strictly English tracks. Zero Hindi or Punjabi songs.",
+    "STRICT LANGUAGE RULE (ENGLISH ONLY): ALL 8 candidate songs MUST be 100% English tracks. ZERO Hindi songs and ZERO Punjabi songs are allowed in English mode.",
   Mixed:
-    "STRICT LANGUAGE RULE (MIXED): You MUST return 8 candidate songs split strictly across ALL 3 languages: 3 Hindi + 3 Punjabi + 2 English (ordered or interleaved so the final 5 working tracks ALWAYS include Hindi, Punjabi, AND English songs).",
+    "STRICT LANGUAGE RULE (MIXED): Only Mixed mode combines languages. Return 8 candidate songs split strictly across ALL 3 languages: 3 Hindi + 3 Punjabi + 2 English (ordered or interleaved so the final 5 working tracks ALWAYS include Hindi, Punjabi, AND English songs).",
 };
 
 /**
@@ -117,15 +117,19 @@ function buildCuratorPrompt(language, excludeSongs = []) {
     "  * Chill / Cafe / Casual Daylight / Friends Hanging Out: Relaxed, feel-good, groovy, upbeat-chill tracks.",
     "  * Couple / Candid Smile / Festive / Bright Party / Warm Portrait: Romantic, warm, celebratory, or bright pop/party tracks (reserve party/pop tracks strictly for bright smiling/club/casual fun photos).",
     languageInstruction,
-    "- STEP 2 — ENERGY, ERA & PUNJABI CONTEMPORARY ROTATION:",
-    "  * Prioritize modern, Instagram-trending Punjabi artists and newer releases (2023–2026 vibe) over decade-old tracks, and contemporary Hindi indie/aesthetic tracks over overplayed classics unless the photo specifically has a retro/vintage vibe.",
-    "  * Rotate across trending Punjabi artists matched to the detected mood:",
-    "    - Hype / Attitude / Car / Suit / Swag: Karan Aujla (e.g., \"Ashke\" and newer melodic/hype hits), Cheema Y, Shubh, Prem Dhillon, Arjan Dhillon, Diljit Dosanjh, Guru Randhawa.",
-    "    - Calm / Nature / Soft Romantic: Navaan Sandhu, Arjan Dhillon (soft tracks), Amrinder Gill, Satinder Sartaaj, Prabh Gill, melodic Karan Aujla & Diljit Dosanjh tracks (NO hype/gangster tracks like Varinder Brar or Sidhu Moose Wala here).",
-    "    - Sad / Moody / Night: Emotional tracks by Arjan Dhillon, Navaan Sandhu, Prem Dhillon, B Praak, or soft introspective tracks by Karan Aujla.",
-    "- STEP 3 — BAN DEFAULT REPETITION & OVERUSED TRACKS:",
-    '  * Do NOT default to overplayed classics like "Brown Munde" (AP Dhillon), "Soch" (Harrdy Sandhu), or "So High" (Sidhu Moose Wala) unless they are an extraordinarily rare, exact match.',
-    "  * Rotate across a wide variety of artists (e.g., Navaan Sandhu, Arjan Dhillon, Cheema Y, Shubh, Prem Dhillon, Karan Aujla, Diljit Dosanjh, Guru Randhawa, Amrinder Gill, Satinder Sartaaj, Prabh Gill, B Praak, Arijit Singh, Anuv Jain, Mitraz, Vishal Mishra, Darshan Raval, Jubin Nautiyal, etc.) based on which artist actually fits the detected mood.",
+    "- STEP 2 — ENERGY, ERA, DIVERSITY & PREFERRED GOOD-VIBE POOL:",
+    "  * STRICTLY AVOID heavy crying, breakup, overly dramatic, or depressing emotional songs across all modes. Prioritize smooth, calm, good-vibe, aesthetic Gen-Z tracks.",
+    "  * Use this preferred pool as inspiration & priority:",
+    '    - Punjabi (Calm / Aesthetic / Smooth Good Vibe): Parmish Verma, Jass Manak, Armaan Gill (e.g., "Only You"), Navaan Sandhu (e.g., "Deewane"), Arjan Dhillon, Prem Dhillon, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Karan Aujla (max 1 song!), Diljit Dosanjh, plus smooth vibes like "Over and Over" and "Alfaaz".',
+    '    - Hindi (Calm / Good Vibe / Aesthetic Gen-Z): Darshan Raval (e.g., "Sahiba", "Saathiya", "Sajan Ve" vibe), Vishal Mishra, Mitraz, Aditya Rikhari, Zaeden, Jubin Nautiyal, plus smooth vibes like "Tu" and "Dariya".',
+    "  * DIVERSITY RULE: Never return more than 1 song by the same primary artist in the 5-song result (aim for 8 completely distinct primary artists across the 8 candidates).",
+    "- STEP 3 — STRICT BAN LIST & CONDITIONAL TRACKS:",
+    '  * STRICTLY BAN — NEVER suggest these Hindi songs: "Tum Hi Ho", "Judaai", "Kaise Hua", "Baarishein", "Raabta", "Agar Tum Saath Ho", "Channa Mereya", "Kho Gaye Hum Kahan", "Bulleya", "O Bedardeya", "Saari Duniya Jalaa Denge", "Husn", "Ik Lamha".',
+    '  * STRICTLY BAN — NEVER suggest these Punjabi songs: "Adhiya", "Duji Vaar Pyar", "Brown Munde", "Soch", "So High", "Lahore", "Chorni", "Excuses".',
+    '  * RARE / CONDITIONAL — "Kabira": Use very rarely, ONLY on soulful travel/scenic solo shots.',
+    '  * RARE / CONDITIONAL — "Jatti Jeone Morh Wargi": Use rarely, ONLY on strong bold/attitude photos.',
+    '  * RARE / CONDITIONAL — "295": ONLY on genuine motivation/grind/gym photos. NEVER on casual portraits or car/swag photos.',
+    '  * RARE / CONDITIONAL — "5 Taara": ONLY on group/friends photos (2+ people). NEVER on solo photos.',
     "- Ensure all 8 candidate songs (and the final 5) feel distinct in energy/sub-genre while strictly matching the photo's detected mood.",
     "- STRICT ACCURACY RULES:",
     "  * ONLY recommend 100% REAL, officially released songs with their EXACT real song title and EXACT primary artist name. NEVER invent, mix up, or hallucinate song titles or pair a song with the wrong artist.",

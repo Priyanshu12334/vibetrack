@@ -34,7 +34,6 @@ export default function SongCard({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(30);
   const audioRef = useRef(null);
-  const progressRef = useRef(null);
 
   const setRefs = (el) => {
     audioRef.current = el;
@@ -51,14 +50,12 @@ export default function SongCard({
     }
   };
 
-  const handleSeek = (e) => {
+  const handleSeekChange = (e) => {
     const audio = audioRef.current;
-    const bar = progressRef.current;
-    if (!audio || !bar || !duration) return;
-    const rect = bar.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    audio.currentTime = ratio * duration;
-    setCurrentTime(audio.currentTime);
+    const newTime = Number(e.target.value);
+    if (!audio || !Number.isFinite(newTime)) return;
+    audio.currentTime = newTime;
+    setCurrentTime(newTime);
   };
 
   const progressPercent =
@@ -184,34 +181,31 @@ export default function SongCard({
                   </div>
                 )}
 
-                <div
-                  ref={progressRef}
-                  role="slider"
-                  tabIndex={0}
-                  aria-label="Audio progress"
-                  aria-valuemin={0}
-                  aria-valuemax={Math.round(duration)}
-                  aria-valuenow={Math.round(currentTime)}
-                  onClick={handleSeek}
-                  onKeyDown={(e) => {
-                    const audio = audioRef.current;
-                    if (!audio) return;
-                    if (e.key === "ArrowRight") {
-                      audio.currentTime = Math.min(duration, audio.currentTime + 5);
-                    } else if (e.key === "ArrowLeft") {
-                      audio.currentTime = Math.max(0, audio.currentTime - 5);
-                    }
-                  }}
-                  className="group/bar relative flex h-4 flex-1 cursor-pointer items-center"
-                >
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="group/bar relative flex h-5 flex-1 items-center">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                     <div
                       style={{ width: `${progressPercent}%` }}
-                      className={`h-full rounded-full transition-[width] duration-100 ${
+                      className={`h-full rounded-full transition-[width] duration-75 ${
                         isPlaying ? "bg-indigo-400" : "bg-white/80"
                       }`}
                     />
                   </div>
+                  <div
+                    style={{ left: `calc(${progressPercent}% - 6px)` }}
+                    className={`pointer-events-none absolute h-3 w-3 rounded-full shadow-sm transition-transform duration-150 group-hover/bar:scale-110 ${
+                      isPlaying ? "bg-indigo-300" : "bg-white"
+                    }`}
+                  />
+                  <input
+                    type="range"
+                    min={0}
+                    max={duration || 30}
+                    step={0.1}
+                    value={currentTime}
+                    onChange={handleSeekChange}
+                    aria-label="Seek audio preview"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
                 </div>
 
                 <span className="shrink-0 font-mono text-[11px] text-zinc-400 tabular-nums">
