@@ -13,7 +13,10 @@ import FilterPills from "./components/FilterPills.jsx";
 import EqualizerLoader from "./components/EqualizerLoader.jsx";
 import ResultsSection from "./components/ResultsSection.jsx";
 
-const API_URL = "http://localhost:5000/api/analyze";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+const API_URL = `${API_BASE_URL}/api/analyze`;
 
 export default function App() {
   const [imageFile, setImageFile] = useState(null);
