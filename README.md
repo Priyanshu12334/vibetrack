@@ -7,7 +7,7 @@ An **AI Photo-to-Song Matcher** web app that analyzes your photos to match **tre
 - **Photo-to-Vibe Matching:** Upload any portrait, selfie, group photo, or pet photo to detect the mood and get tailored music + caption matches.
 - **Smart Living-Subject Validation:** Automatically rejects screenshots, UI mockups, text images, and non-living objects with a friendly prompt.
 - **Dual-Provider AI Fallback:** Uses **Google Gemini** as primary and **Groq Vision** as automatic fallback for fast, reliable uptime.
-- **Strict Language & Vibe Filters:** Supports `Mixed`, `Hindi`, `Punjabi`, and `English` paired with `Aesthetic`, `Romantic`, `Sad`, `Chill`, and `Swag`.
+- **Strict Language Filters:** Supports `Mixed`, `Hindi`, `Punjabi`, and `English`
 - **2026 Trending Reference Pool:** Prioritizes viral Instagram Reels/Stories tracks from top Punjabi, Hindi, and English artists.
 - **100% Playable Previews + Spotify Links:** Uses the iTunes Search API with a 7-candidate filter to guarantee 5 playable 30s audio previews, plus direct **Listen on Spotify** deep links.
 - **One-Line Captions:** Generates 5 short, photo-matched Instagram captions with one-click copy.

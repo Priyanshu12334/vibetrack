@@ -46,7 +46,7 @@ const RESPONSE_SCHEMA = {
         },
         required: ["title", "artist"],
       },
-      description: "Array of 8 candidate song objects.",
+      description: "Array of candidate song objects.",
     },
   },
   required: [
@@ -69,27 +69,34 @@ function isUnavailableError(err) {
   return status === 503 || /503|UNAVAILABLE/i.test(msg);
 }
 
-const LANGUAGE_RULES = {
-  Hindi:
-    "STRICT LANGUAGE RULE (HINDI ONLY): ALL 8 candidate songs MUST be 100% Hindi tracks (Bollywood / Indian Hindi Indie). ZERO Punjabi songs and ZERO English songs are allowed in Hindi mode.",
-  Punjabi:
-    "STRICT LANGUAGE RULE (PUNJABI ONLY): ALL 8 candidate songs MUST be 100% Punjabi tracks. ZERO Hindi songs and ZERO English songs are allowed in Punjabi mode.",
-  English:
-    "STRICT LANGUAGE RULE (ENGLISH ONLY): ALL 8 candidate songs MUST be 100% English tracks. ZERO Hindi songs and ZERO Punjabi songs are allowed in English mode.",
-  Mixed:
-    "STRICT LANGUAGE RULE (MIXED): Only Mixed mode combines languages. Return 8 candidate songs split strictly across ALL 3 languages: 3 Hindi + 3 Punjabi + 2 English (ordered or interleaved so the final 5 working tracks ALWAYS include Hindi, Punjabi, AND English songs).",
-};
+function getLanguageRule(language, candidateCount) {
+  if (language === "Hindi") {
+    return `STRICT LANGUAGE RULE (100% PURE HINDI ONLY): ALL ${candidateCount} candidate songs MUST be 100% pure Hindi tracks (Bollywood / Indian Hindi Indie). ZERO Punjabi songs and ZERO English songs are allowed.`;
+  }
+  if (language === "Punjabi") {
+    return `STRICT LANGUAGE RULE (100% PURE PUNJABI ONLY): ALL ${candidateCount} candidate songs MUST be 100% pure Punjabi tracks. ZERO Hindi or Bollywood songs (no Akhiyaan, Samjhawan, Kinna Sona, etc.) and ZERO English songs are allowed.`;
+  }
+  if (language === "English") {
+    return `STRICT LANGUAGE RULE (100% PURE ENGLISH ONLY): ALL ${candidateCount} candidate songs MUST be 100% pure English tracks. ZERO Hindi songs and ZERO Punjabi songs are allowed.`;
+  }
+
+  const splitText =
+    candidateCount >= 15
+      ? "5 Hindi + 5 Punjabi + 5 English"
+      : "3 Hindi + 3 Punjabi + 2 English";
+  return `STRICT LANGUAGE RULE (MIXED): Only Mixed mode combines languages. Return ${candidateCount} candidate songs split strictly across ALL 3 languages: ${splitText} (ordered or interleaved so the final 5 working tracks ALWAYS include Hindi, Punjabi, AND English songs).`;
+}
 
 /**
- * Build the Gen-Z music curator prompt incorporating language and optional excluded songs.
+ * Build the Gen-Z music curator prompt incorporating language, candidate count, and excluded songs.
  * Used identically for both Gemini and Groq Vision fallback.
  * @param {string | undefined} language
  * @param {string[]} [excludeSongs]
+ * @param {number} [candidateCount]
  * @returns {string}
  */
-function buildCuratorPrompt(language, excludeSongs = []) {
-  const languageInstruction =
-    LANGUAGE_RULES[language] || LANGUAGE_RULES.Mixed;
+function buildCuratorPrompt(language, excludeSongs = [], candidateCount = 15) {
+  const languageInstruction = getLanguageRule(language, candidateCount);
 
   const excludeInstruction =
     Array.isArray(excludeSongs) && excludeSongs.length > 0
@@ -117,20 +124,22 @@ function buildCuratorPrompt(language, excludeSongs = []) {
     "  * Chill / Cafe / Casual Daylight / Friends Hanging Out: Relaxed, feel-good, groovy, upbeat-chill tracks.",
     "  * Couple / Candid Smile / Festive / Bright Party / Warm Portrait: Romantic, warm, celebratory, or bright pop/party tracks (reserve party/pop tracks strictly for bright smiling/club/casual fun photos).",
     languageInstruction,
-    "- STEP 2 — ENERGY, ERA, DIVERSITY & PREFERRED GOOD-VIBE POOL:",
-    "  * STRICTLY AVOID heavy crying, breakup, overly dramatic, or depressing emotional songs across all modes. Prioritize smooth, calm, good-vibe, aesthetic Gen-Z tracks.",
-    "  * Use this preferred pool as inspiration & priority:",
-    '    - Punjabi (Calm / Aesthetic / Smooth Good Vibe): Parmish Verma, Jass Manak, Armaan Gill (e.g., "Only You"), Navaan Sandhu (e.g., "Deewane"), Arjan Dhillon, Prem Dhillon, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Karan Aujla (max 1 song!), Diljit Dosanjh, plus smooth vibes like "Over and Over" and "Alfaaz".',
-    '    - Hindi (Calm / Good Vibe / Aesthetic Gen-Z): Darshan Raval (e.g., "Sahiba", "Saathiya", "Sajan Ve" vibe), Vishal Mishra, Mitraz, Aditya Rikhari, Zaeden, Jubin Nautiyal, plus smooth vibes like "Tu" and "Dariya".',
-    "  * DIVERSITY RULE: Never return more than 1 song by the same primary artist in the 5-song result (aim for 8 completely distinct primary artists across the 8 candidates).",
+    "- STEP 2 — ENERGY, ERA, DIVERSITY & PRIORITY REFERENCE TRACKS:",
+    '  * STRICTLY AVOID heavy crying, breakup, overly dramatic, or depressing emotional songs across all modes. Also strictly avoid overly romantic ("pyar wale") love songs unless the photo is clearly a couple photo. Focus on calm, aesthetic, attitude, swag, chill, and good-vibe Gen-Z tracks.',
+    "  * PRIORITY REFERENCE TRACKS (taste/vibe anchors — consider these first ONLY when they genuinely match the uploaded photo's mood, aesthetics, lighting, and context; NEVER force them into every recommendation, keep outputs fresh and varied):",
+    '    - Hindi Priority References: "Dilruba Dilnasheen" (Rito Riba), "Mile Jo Sukoon", "Saajan Ve" (Darshan Raval), "Tum Se", "Jahaan", "Maahi Ve", "Alfaaz".',
+    '    - Punjabi Priority References: "Ashke" (Karan Aujla), "Straight Up" (MXRCI), "Boyfriend" (Karan Aujla), "Deewane" (Navaan Sandhu — original version ONLY, NOT Cinematic), "Over and Over" (Armaan Gill), "Gulab" (Karan Randhawa), "For a Reason" (Karan Aujla), "High on You", "Piche Tere" (Kunwarr), "Tuu" (Harrdy Sandhu), "CEO" (Cheema Y).',
+    "  * Also rotate across broader good-vibe artists matching the mood: Parmish Verma, Arjan Dhillon, Prem Dhillon, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Diljit Dosanjh, Mitraz, Zaeden, Jubin Nautiyal.",
+    `  * DIVERSITY RULE: Never return more than 1 song by the same primary artist in the 5-song result (aim for ${candidateCount} completely distinct primary artists across the ${candidateCount} candidates).`,
     "- STEP 3 — STRICT BAN LIST & CONDITIONAL TRACKS:",
-    '  * STRICTLY BAN — NEVER suggest these Hindi songs: "Tum Hi Ho", "Judaai", "Kaise Hua", "Baarishein", "Raabta", "Agar Tum Saath Ho", "Channa Mereya", "Kho Gaye Hum Kahan", "Bulleya", "O Bedardeya", "Saari Duniya Jalaa Denge", "Husn", "Ik Lamha".',
-    '  * STRICTLY BAN — NEVER suggest these Punjabi songs: "Adhiya", "Duji Vaar Pyar", "Brown Munde", "Soch", "So High", "Lahore", "Chorni", "Excuses".',
+    '  * STRICTLY BAN — NEVER suggest these Hindi songs: "Tum Hi Ho", "Judaai", "Kaise Hua", "Baarishein", "Raabta", "Agar Tum Saath Ho", "Channa Mereya", "Kho Gaye Hum Kahan", "Bulleya", "O Bedardeya", "Saari Duniya Jalaa Denge", "Husn", "Ik Lamha", "Jashn-E-Bahaaraa", "Kasoor", "Musafir", "Banjaara", "Kinna Sona", "Maan Meri Jaan", "Dooriyan", "Faasle", "Tere Bina", "Akhiyaan Gulaab", "Soch Na Sake", "Agar Ho Tum", "Pehla Pyaar", "Tu Hi Disda", "Rubaru", "Sahiba", "Bairan", "Khairiyat", "Ve Maahi", "Alag Aasmaan", "Tu Kahaan".',
+    '  * STRICTLY BAN — NEVER suggest these Punjabi songs: "Adhiya", "Duji Vaar Pyar", "Brown Munde", "Soch", "So High", "Lahore", "Chorni", "Excuses", "Lehanga", "Tere Te", "Jind Mahi", "Sohne Lagde", "Qismat", "Hauli Hauli", "Naah", "Mann Bharrya", "Bapu Zimidar", "Dollar", "Same Beef", "High (feat. MXRCI)", "Check It Out", "Kante".',
+    "  * NEVER suggest lofi, slowed, reverb, remix, mashup, unplugged, acoustic cover, or cinematic versions — ONLY original studio track titles.",
     '  * RARE / CONDITIONAL — "Kabira": Use very rarely, ONLY on soulful travel/scenic solo shots.',
     '  * RARE / CONDITIONAL — "Jatti Jeone Morh Wargi": Use rarely, ONLY on strong bold/attitude photos.',
     '  * RARE / CONDITIONAL — "295": ONLY on genuine motivation/grind/gym photos. NEVER on casual portraits or car/swag photos.',
     '  * RARE / CONDITIONAL — "5 Taara": ONLY on group/friends photos (2+ people). NEVER on solo photos.',
-    "- Ensure all 8 candidate songs (and the final 5) feel distinct in energy/sub-genre while strictly matching the photo's detected mood.",
+    `- Ensure all ${candidateCount} candidate songs (and the final 5) feel distinct in energy/sub-genre while strictly matching the photo's detected mood.`,
     "- STRICT ACCURACY RULES:",
     "  * ONLY recommend 100% REAL, officially released songs with their EXACT real song title and EXACT primary artist name. NEVER invent, mix up, or hallucinate song titles or pair a song with the wrong artist.",
     "  * If you are not 100% sure a song exists by that exact artist, do NOT include it. Pick another well-known real track that fits the photo's mood instead.",
@@ -142,7 +151,7 @@ function buildCuratorPrompt(language, excludeSongs = []) {
     '  * detectedVibe: short 2-4 word vibe tag (e.g., "Moody • Evening Calm", "Warm • Golden Hour", "Soft • Indie Aesthetic").',
     "  * moodSummary: 1 short, punchy line describing the photo's vibe.",
     "  * captions: array of exactly 5 short, punchy, one-line Gen-Z Instagram captions (max ~6-8 words each so each fits on one line) that directly match the photo's outfit, pose, lighting, and setting — no generic cringe quotes.",
-    '  * songs: array of exactly 8 objects { "title": string, "artist": string } for real, well-known tracks that strictly follow the language rule and genuinely match this specific photo.',
+    `  * songs: array of exactly ${candidateCount} objects { "title": string, "artist": string } for real, well-known tracks that strictly follow the language rule and genuinely match this specific photo.`,
   ].join("\n");
 }
 
@@ -231,9 +240,15 @@ async function analyzeWithGroq({ base64Image, mimeType, prompt }) {
 
 /**
  * Analyze an image buffer with Gemini (primary) and fall back to Groq Vision API if all Gemini models fail.
- * @param {{ buffer: Buffer, mimeType: string, language?: string, excludeSongs?: string[] }} params
+ * @param {{ buffer: Buffer, mimeType: string, language?: string, excludeSongs?: string[], candidateCount?: number }} params
  */
-export async function analyzeImageVibe({ buffer, mimeType, language, excludeSongs = [] }) {
+export async function analyzeImageVibe({
+  buffer,
+  mimeType,
+  language,
+  excludeSongs = [],
+  candidateCount = 15,
+}) {
   const geminiApiKey = process.env.GEMINI_API_KEY;
   const groqApiKey = process.env.GROQ_API_KEY;
 
@@ -244,7 +259,7 @@ export async function analyzeImageVibe({ buffer, mimeType, language, excludeSong
   }
 
   const base64Image = buffer.toString("base64");
-  const prompt = buildCuratorPrompt(language, excludeSongs);
+  const prompt = buildCuratorPrompt(language, excludeSongs, candidateCount);
   let lastError = null;
 
   if (geminiApiKey) {

@@ -74,6 +74,16 @@ function parseExcludeSongs(raw) {
   return str.split(",").map((item) => item.trim()).filter(Boolean);
 }
 
+function normalizeTitleKey(title) {
+  return String(title || "")
+    .toLowerCase()
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+    .replace(/\b(feat\.?|ft\.?)\b.*/i, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 const BANNED_TITLES = new Set([
   "tum hi ho",
   "judaai",
@@ -88,6 +98,19 @@ const BANNED_TITLES = new Set([
   "saari duniya jalaa denge",
   "husn",
   "ik lamha",
+  "jashn e bahaaraa",
+  "kasoor",
+  "musafir",
+  "banjaara",
+  "kinna sona",
+  "maan meri jaan",
+  "dooriyan",
+  "faasle",
+  "tere bina",
+  "akhiyaan gulaab",
+  "soch na sake",
+  "agar ho tum",
+  "pehla pyaar",
   "adhiya",
   "duji vaar pyar",
   "brown munde",
@@ -96,11 +119,42 @@ const BANNED_TITLES = new Set([
   "lahore",
   "chorni",
   "excuses",
+  "lehanga",
+  "tere te",
+  "jind mahi",
+  "sohne lagde",
+  "qismat",
+  "hauli hauli",
+  "tu hi disda",
+  "naah",
+  "mann bharrya",
+  "bapu zimidar",
+  "rubaru",
+  "sahiba",
+  "bairan",
+  "dollar",
+  "same beef",
+  "high",
+  "check it out",
+  "khairiyat",
+  "ve maahi",
+  "alag aasmaan",
+  "kante",
+  "tu kahaan",
 ]);
 
+function isValidPlayableSong(song) {
+  const preview = typeof song?.previewUrl === "string" ? song.previewUrl.trim() : "";
+  const cover = typeof song?.coverUrl === "string" ? song.coverUrl.trim() : "";
+  return (
+    preview.startsWith("http") &&
+    cover.startsWith("http") &&
+    !isBannedSong(song?.title)
+  );
+}
+
 function isBannedSong(title) {
-  const norm = String(title || "").trim().toLowerCase();
-  return BANNED_TITLES.has(norm);
+  return BANNED_TITLES.has(normalizeTitleKey(title));
 }
 
 function getPrimaryArtistKey(artist) {
@@ -110,6 +164,13 @@ function getPrimaryArtistKey(artist) {
     .trim();
 }
 
+function filterCandidatesBeforeLookup(candidates, excludeSet) {
+  return (Array.isArray(candidates) ? candidates : []).filter((song) => {
+    const key = normalizeTitleKey(song?.title);
+    return Boolean(key) && !BANNED_TITLES.has(key) && !excludeSet.has(key);
+  });
+}
+
 function selectDiverseSongs(candidates, limit = 5) {
   const selected = [];
   const usedArtists = new Set();
@@ -117,7 +178,7 @@ function selectDiverseSongs(candidates, limit = 5) {
 
   for (const song of candidates) {
     if (selected.length >= limit) break;
-    const titleKey = String(song.title || "").trim().toLowerCase();
+    const titleKey = normalizeTitleKey(song.title);
     const artistKey = getPrimaryArtistKey(song.artist);
     if (!titleKey || usedTitles.has(titleKey)) continue;
     if (artistKey && usedArtists.has(artistKey)) continue;
@@ -153,6 +214,7 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
       mimeType: req.file.mimetype,
       language,
       excludeSongs,
+      candidateCount: 15,
     });
 
     if (analysis.isValidSubject === false) {
@@ -168,19 +230,20 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
       });
     }
 
-    const enrichedSongs = await enrichSongsWithItunes(analysis.songs);
-    const excludeSet = new Set(excludeSongs.map((s) => s.toLowerCase()));
-    const playableSongs = enrichedSongs.filter(
-      (song) => Boolean(song.previewUrl && song.coverUrl) && !isBannedSong(song.title)
+    const excludeSet = new Set(
+      excludeSongs.map((s) => normalizeTitleKey(s)).filter(Boolean)
     );
-    const freshSongs = playableSongs.filter(
-      (song) => !excludeSet.has(String(song.title || "").trim().toLowerCase())
+
+    const preFilteredCandidates = filterCandidatesBeforeLookup(
+      analysis.songs,
+      excludeSet
     );
-    const fallbackSongs = playableSongs.filter((song) =>
-      excludeSet.has(String(song.title || "").trim().toLowerCase())
-    );
-    const orderedPool = [...freshSongs, ...fallbackSongs];
-    let workingSongs = selectDiverseSongs(orderedPool, 5);
+    const enrichedSongs = await enrichSongsWithItunes(preFilteredCandidates);
+    const freshPlayableSongs = enrichedSongs.filter((song) => {
+      const key = normalizeTitleKey(song.title);
+      return Boolean(key) && isValidPlayableSong(song) && !excludeSet.has(key);
+    });
+    let workingSongs = selectDiverseSongs(freshPlayableSongs, 5);
 
     // Top-up pass if fewer than 5 diverse verified songs on the first pass
     if (workingSongs.length < 5) {
@@ -188,6 +251,7 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
         ...new Set([
           ...excludeSongs,
           ...analysis.songs.map((s) => s.title).filter(Boolean),
+          ...workingSongs.map((s) => s.title).filter(Boolean),
         ]),
       ];
       try {
@@ -196,13 +260,18 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
           mimeType: req.file.mimetype,
           language,
           excludeSongs: seenTitles,
+          candidateCount: 8,
         });
         if (extraAnalysis?.isValidSubject !== false && Array.isArray(extraAnalysis?.songs)) {
-          const extraEnriched = await enrichSongsWithItunes(extraAnalysis.songs);
-          const extraPlayable = extraEnriched.filter(
-            (song) =>
-              Boolean(song.previewUrl && song.coverUrl) && !isBannedSong(song.title)
+          const extraFiltered = filterCandidatesBeforeLookup(
+            extraAnalysis.songs,
+            excludeSet
           );
+          const extraEnriched = await enrichSongsWithItunes(extraFiltered);
+          const extraPlayable = extraEnriched.filter((song) => {
+            const key = normalizeTitleKey(song.title);
+            return Boolean(key) && isValidPlayableSong(song) && !excludeSet.has(key);
+          });
           workingSongs = selectDiverseSongs([...workingSongs, ...extraPlayable], 5);
         }
       } catch (topUpErr) {

@@ -59,8 +59,8 @@ export default function ResultsSection({
       <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-zinc-900/90 via-zinc-900/65 to-zinc-950/90 p-5 backdrop-blur-xl sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-zinc-300 uppercase">
-              <Sparkles className="h-3 w-3 text-zinc-300" />
+            <div className="inline-flex items-start gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] leading-snug font-medium tracking-wide text-zinc-300 uppercase">
+              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-300" />
               <span>
                 Detected Vibe
                 {results.detectedVibe ? `: ${results.detectedVibe}` : ""}

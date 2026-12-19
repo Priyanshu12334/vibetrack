@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Music, Pause, Play } from "lucide-react";
 import CopyButton from "./CopyButton.jsx";
 
@@ -31,6 +31,7 @@ export default function SongCard({
   onAudioEnded,
 }) {
   const [imgError, setImgError] = useState(false);
+  const [audioError, setAudioError] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(30);
   const audioRef = useRef(null);
@@ -40,11 +41,29 @@ export default function SongCard({
     registerAudioRef(index, el);
   };
 
-  const togglePlay = () => {
+  useEffect(() => {
     const audio = audioRef.current;
+    setAudioError(false);
+    setCurrentTime(0);
+    setDuration(30);
     if (!audio) return;
+    audio.pause();
+    audio.load();
+  }, [song.previewUrl]);
+
+  const togglePlay = async () => {
+    const audio = audioRef.current;
+    if (!audio || audioError) return;
     if (audio.paused) {
-      audio.play().catch(() => {});
+      try {
+        if (audio.readyState === 0) {
+          audio.load();
+        }
+        await audio.play();
+      } catch {
+        setAudioError(true);
+        onAudioEnded(index);
+      }
     } else {
       audio.pause();
     }
@@ -103,7 +122,7 @@ export default function SongCard({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <CopyButton
-              text={`${song.title} - ${song.artist}`}
+              text={song.title}
               label="Copy"
               className="px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs"
             />
@@ -121,9 +140,9 @@ export default function SongCard({
         </div>
       </div>
 
-      {/* Bottom Row: Full-Width Custom Audio Player */}
-      {song.previewUrl && (
-        <div className="mt-3">
+          {/* Tight Modern Custom Audio Player */}
+          {song.previewUrl && (
+            <div className="mt-3">
               <audio
                 ref={setRefs}
                 preload="metadata"
@@ -132,6 +151,10 @@ export default function SongCard({
                 onPause={() => onAudioEnded(index)}
                 onEnded={() => {
                   setCurrentTime(0);
+                  onAudioEnded(index);
+                }}
+                onError={() => {
+                  setAudioError(true);
                   onAudioEnded(index);
                 }}
                 onLoadedMetadata={(e) => {
@@ -147,8 +170,9 @@ export default function SongCard({
                 <button
                   type="button"
                   onClick={togglePlay}
+                  disabled={audioError}
                   aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
-                  className={`inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all duration-200 ${
+                  className={`inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${
                     isPlaying
                       ? "bg-indigo-400 text-zinc-950 shadow-sm shadow-indigo-400/30 hover:bg-indigo-300"
                       : "bg-white text-zinc-950 hover:bg-zinc-200"
@@ -209,7 +233,9 @@ export default function SongCard({
                 </div>
 
                 <span className="shrink-0 font-mono text-[11px] text-zinc-400 tabular-nums">
-                  {formatTime(currentTime)} / {formatTime(duration)}
+                  {audioError
+                    ? "Preview unavailable"
+                    : `${formatTime(currentTime)} / ${formatTime(duration)}`}
                 </span>
               </div>
             </div>

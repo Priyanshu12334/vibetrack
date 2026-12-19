@@ -1,7 +1,7 @@
 const ITUNES_SEARCH_URL = "https://itunes.apple.com/search";
 const REQUEST_DELAY_MS = 150;
 const UNWANTED_VERSION_REGEX =
-  /\b(vocals?\s*only|a\s*cappella|acapella|instrumental|karaoke|slowed|reverb|remix|sped\s*up|nightcore|8d\s*audio)\b/i;
+  /\b(lofi|lo-?fi|slowed|reverb|remix|mashup|cinematic|unplugged|acoustic\s*cover|cover|instrumental|karaoke|vocals?\s*only|a\s*cappella|acapella|sped\s*up|nightcore|8d\s*audio)\b/i;
 const COMPILATION_ALBUM_REGEX =
   /\b(heartbeats|bollywood|hits|essentials|collection|best\s*of|top\s*\d+|romantic|sad\s*songs|lo-?fi|remix|slowed|mashup|jukebox|anthology|platinum|superhits|evergreen)\b/i;
 

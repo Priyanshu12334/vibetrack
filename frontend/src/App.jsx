@@ -18,6 +18,14 @@ const API_BASE_URL = (
 ).replace(/\/+$/, "");
 const API_URL = `${API_BASE_URL}/api/analyze`;
 
+function normalizeSongTitle(title) {
+  return String(title || "")
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+    .replace(/\b(feat\.?|ft\.?)\b.*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export default function App() {
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -115,9 +123,9 @@ export default function App() {
     try {
       const data = await fetchAnalysis([]);
       const titles = Array.isArray(data?.songs)
-        ? data.songs.map((s) => s.title).filter(Boolean)
+        ? data.songs.map((s) => normalizeSongTitle(s.title)).filter(Boolean)
         : [];
-      setShownSongs(titles);
+      setShownSongs([...new Set(titles)]);
       setResults(data);
       scrollToResults();
     } catch (err) {
@@ -142,7 +150,7 @@ export default function App() {
     try {
       const data = await fetchAnalysis(shownSongs);
       const newTitles = Array.isArray(data?.songs)
-        ? data.songs.map((s) => s.title).filter(Boolean)
+        ? data.songs.map((s) => normalizeSongTitle(s.title)).filter(Boolean)
         : [];
       setShownSongs((prev) => [...new Set([...prev, ...newTitles])]);
       setResults(data);
@@ -191,7 +199,7 @@ export default function App() {
             onFileSelect={handleFileSelect}
             onRemove={handleRemoveImage}
             onError={setError}
-            disabled={loading}
+            disabled={loading || refreshing}
           />
 
           {loading ? (
@@ -242,7 +250,12 @@ export default function App() {
 
       {/* Main Content: Results (no grid background here) */}
       <main ref={resultsRef} className="flex-1 scroll-mt-6 px-4 sm:px-6">
-        {results && !loading && (
+        {refreshing && (
+          <div className="mx-auto mt-14 w-full max-w-4xl pb-16">
+            <EqualizerLoader />
+          </div>
+        )}
+        {results && !loading && !refreshing && (
           <ResultsSection
             results={results}
             onReset={handleReset}

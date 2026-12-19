@@ -12,7 +12,7 @@ const LOADING_MESSAGES = [
     subtitle: "Picking tracks that actually hit right",
   },
   {
-    title: "Filtering viral Instagram and trending tracks...",
+    title: "Filtering viral and trending tracks...",
     subtitle: "No filler songs, only pure vibe",
   },
   {
