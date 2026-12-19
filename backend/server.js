@@ -187,6 +187,11 @@ const HINDI_ONLY_ARTISTS = new Set([
   "shankar mahadevan",
   "shaan",
   "sonu nigam",
+  "talwiinder",
+  "osho jain",
+  "paresh pahuja",
+  "sufr",
+  "arpit bala",
 ]);
 
 const HINDI_ONLY_TITLES = new Set([
@@ -302,25 +307,61 @@ function isLikelyEnglishSong(song) {
 }
 
 function selectDiverseSongs(candidates, limit = 5, language = "Mixed") {
-  const selected = [];
   const usedArtists = new Set();
   const usedTitles = new Set();
 
-  // In Mixed mode, reserve slot 1 for at least one fresh English track when available
   if (!language || language === "Mixed") {
-    const englishPick = candidates.find((song) => {
+    const nonEnglishSelected = [];
+    let englishTrack = null;
+
+    // 1) Pick up to (limit - 1) Hindi/Punjabi songs for positions #1-#4
+    for (const song of candidates) {
+      if (nonEnglishSelected.length >= limit - 1) break;
       const titleKey = normalizeTitleKey(song.title);
-      return titleKey && isLikelyEnglishSong(song);
-    });
-    if (englishPick) {
-      const titleKey = normalizeTitleKey(englishPick.title);
-      const artistKey = getPrimaryArtistKey(englishPick.artist);
+      const artistKey = getPrimaryArtistKey(song.artist);
+      if (!titleKey || usedTitles.has(titleKey)) continue;
+      if (artistKey && usedArtists.has(artistKey)) continue;
+      if (isLikelyEnglishSong(song)) continue;
+
       usedTitles.add(titleKey);
       if (artistKey) usedArtists.add(artistKey);
-      selected.push(englishPick);
+      nonEnglishSelected.push(song);
     }
+
+    // 2) Pick exactly 1 English song for position #5 (last slot)
+    for (const song of candidates) {
+      const titleKey = normalizeTitleKey(song.title);
+      const artistKey = getPrimaryArtistKey(song.artist);
+      if (!titleKey || usedTitles.has(titleKey)) continue;
+      if (artistKey && usedArtists.has(artistKey)) continue;
+      if (!isLikelyEnglishSong(song)) continue;
+
+      usedTitles.add(titleKey);
+      if (artistKey) usedArtists.add(artistKey);
+      englishTrack = song;
+      break;
+    }
+
+    // 3) If still fewer than limit - 1 non-English tracks, fill remaining slots before English
+    for (const song of candidates) {
+      if (nonEnglishSelected.length >= (englishTrack ? limit - 1 : limit)) break;
+      const titleKey = normalizeTitleKey(song.title);
+      const artistKey = getPrimaryArtistKey(song.artist);
+      if (!titleKey || usedTitles.has(titleKey)) continue;
+      if (artistKey && usedArtists.has(artistKey)) continue;
+      if (isLikelyEnglishSong(song)) continue;
+
+      usedTitles.add(titleKey);
+      if (artistKey) usedArtists.add(artistKey);
+      nonEnglishSelected.push(song);
+    }
+
+    return englishTrack
+      ? [...nonEnglishSelected, englishTrack].slice(0, limit)
+      : nonEnglishSelected.slice(0, limit);
   }
 
+  const selected = [];
   for (const song of candidates) {
     if (selected.length >= limit) break;
     const titleKey = normalizeTitleKey(song.title);
@@ -398,16 +439,26 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
         !excludeSet.has(key)
       );
     });
-    let workingSongs = selectDiverseSongs(freshPlayableSongs, 5, language);
+    const allPlayablePool = [...freshPlayableSongs];
+    let workingSongs = selectDiverseSongs(allPlayablePool, 5, language);
 
     // Up to 2 quick retry passes if fewer than 5 diverse verified songs are collected
+    // (or if Mixed mode is still missing its 1 English track at #5)
     const seenTitles = new Set([
       ...excludeSongs,
       ...analysis.songs.map((s) => s.title).filter(Boolean),
       ...workingSongs.map((s) => s.title).filter(Boolean),
     ]);
 
-    for (let retry = 0; retry < 2 && workingSongs.length < 5; retry++) {
+    const needsMixedEnglish = (songs) =>
+      (!language || language === "Mixed") &&
+      !songs.some((s) => isLikelyEnglishSong(s));
+
+    for (
+      let retry = 0;
+      retry < 2 && (workingSongs.length < 5 || needsMixedEnglish(workingSongs));
+      retry++
+    ) {
       try {
         const extraAnalysis = await analyzeImageVibe({
           buffer: req.file.buffer,
@@ -437,11 +488,8 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
               !excludeSet.has(key)
             );
           });
-          workingSongs = selectDiverseSongs(
-            [...workingSongs, ...extraPlayable],
-            5,
-            language
-          );
+          allPlayablePool.push(...extraPlayable);
+          workingSongs = selectDiverseSongs(allPlayablePool, 5, language);
           for (const s of workingSongs) {
             if (s?.title) seenTitles.add(s.title);
           }
