@@ -166,78 +166,90 @@ export default function SongCard({
                 }}
               />
 
-              <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-black/40 px-2.5 py-1.5">
-                <button
-                  type="button"
-                  onClick={togglePlay}
-                  disabled={audioError}
-                  aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
-                  className={`inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${
-                    isPlaying
-                      ? "bg-indigo-400 text-zinc-950 shadow-sm shadow-indigo-400/30 hover:bg-indigo-300"
-                      : "bg-white text-zinc-950 hover:bg-zinc-200"
-                  }`}
+              {audioError ? (
+                <a
+                  href={spotifySearchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-black/40 px-3 py-2 text-xs text-zinc-300 transition hover:border-emerald-400/40 hover:text-emerald-300"
                 >
-                  {isPlaying ? (
-                    <Pause className="h-3 w-3 fill-current" />
-                  ) : (
-                    <Play className="ml-0.5 h-3 w-3 fill-current" />
-                  )}
-                </button>
-
-                {isPlaying && (
-                  <div
-                    aria-hidden="true"
-                    className="flex h-3.5 items-end gap-0.5 px-0.5"
+                  <span className="inline-flex items-center gap-2">
+                    <SpotifyIcon className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>Open full track on Spotify</span>
+                  </span>
+                  <ExternalLink className="h-3 w-3 opacity-70" />
+                </a>
+              ) : (
+                <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-black/40 px-2.5 py-1.5">
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
+                    className={`inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all duration-200 ${
+                      isPlaying
+                        ? "bg-indigo-400 text-zinc-950 shadow-sm shadow-indigo-400/30 hover:bg-indigo-300"
+                        : "bg-white text-zinc-950 hover:bg-zinc-200"
+                    }`}
                   >
-                    <span
-                      style={{ animationDelay: "0ms" }}
-                      className="animate-eq-bar h-full w-0.5 rounded-full bg-indigo-400"
-                    />
-                    <span
-                      style={{ animationDelay: "180ms" }}
-                      className="animate-eq-bar h-full w-0.5 rounded-full bg-indigo-300"
-                    />
-                    <span
-                      style={{ animationDelay: "90ms" }}
-                      className="animate-eq-bar h-full w-0.5 rounded-full bg-indigo-400"
-                    />
-                  </div>
-                )}
+                    {isPlaying ? (
+                      <Pause className="h-3 w-3 fill-current" />
+                    ) : (
+                      <Play className="ml-0.5 h-3 w-3 fill-current" />
+                    )}
+                  </button>
 
-                <div className="group/bar relative flex h-5 flex-1 items-center">
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  {isPlaying && (
                     <div
-                      style={{ width: `${progressPercent}%` }}
-                      className={`h-full rounded-full transition-[width] duration-75 ${
-                        isPlaying ? "bg-indigo-400" : "bg-white/80"
+                      aria-hidden="true"
+                      className="flex h-3.5 items-end gap-0.5 px-0.5"
+                    >
+                      <span
+                        style={{ animationDelay: "0ms" }}
+                        className="animate-eq-bar h-full w-0.5 rounded-full bg-indigo-400"
+                      />
+                      <span
+                        style={{ animationDelay: "180ms" }}
+                        className="animate-eq-bar h-full w-0.5 rounded-full bg-indigo-300"
+                      />
+                      <span
+                        style={{ animationDelay: "90ms" }}
+                        className="animate-eq-bar h-full w-0.5 rounded-full bg-indigo-400"
+                      />
+                    </div>
+                  )}
+
+                  <div className="group/bar relative flex h-5 flex-1 items-center">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        style={{ width: `${progressPercent}%` }}
+                        className={`h-full rounded-full transition-[width] duration-75 ${
+                          isPlaying ? "bg-indigo-400" : "bg-white/80"
+                        }`}
+                      />
+                    </div>
+                    <div
+                      style={{ left: `calc(${progressPercent}% - 6px)` }}
+                      className={`pointer-events-none absolute h-3 w-3 rounded-full shadow-sm transition-transform duration-150 group-hover/bar:scale-110 ${
+                        isPlaying ? "bg-indigo-300" : "bg-white"
                       }`}
                     />
+                    <input
+                      type="range"
+                      min={0}
+                      max={duration || 30}
+                      step={0.1}
+                      value={currentTime}
+                      onChange={handleSeekChange}
+                      aria-label="Seek audio preview"
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
                   </div>
-                  <div
-                    style={{ left: `calc(${progressPercent}% - 6px)` }}
-                    className={`pointer-events-none absolute h-3 w-3 rounded-full shadow-sm transition-transform duration-150 group-hover/bar:scale-110 ${
-                      isPlaying ? "bg-indigo-300" : "bg-white"
-                    }`}
-                  />
-                  <input
-                    type="range"
-                    min={0}
-                    max={duration || 30}
-                    step={0.1}
-                    value={currentTime}
-                    onChange={handleSeekChange}
-                    aria-label="Seek audio preview"
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  />
-                </div>
 
-                <span className="shrink-0 font-mono text-[11px] text-zinc-400 tabular-nums">
-                  {audioError
-                    ? "Preview unavailable"
-                    : `${formatTime(currentTime)} / ${formatTime(duration)}`}
-                </span>
-              </div>
+                  <span className="shrink-0 font-mono text-[11px] text-zinc-400 tabular-nums">
+                    {formatTime(currentTime)} / {formatTime(duration)}
+                  </span>
+                </div>
+              )}
             </div>
           )}
     </article>

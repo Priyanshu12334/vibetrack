@@ -141,15 +141,123 @@ const BANNED_TITLES = new Set([
   "alag aasmaan",
   "kante",
   "tu kahaan",
+  "iktara",
+  "sun saathiya",
+  "dil mere",
+  "nadaan parinde",
+  "kahin to",
+  "phir se ud chala",
+  "dil chahta hai",
+  "aao milo chalo",
+  "levels",
+  "pehli dafa",
+  "tujhe kitna chahne lage",
+  "matargashti",
+  "pehle bhi main",
+  "beh chala",
+  "bekhayali",
+  "bol na halke halke",
+  "tujhko jo paaya",
+  "intezaar",
+  "diamond",
+  "maahi",
+  "tujhe bhula diya",
+  "pehli si muhabbat",
+  "dil kyun yeh mera",
+  "jeene laga hoon",
 ]);
 
-function isValidPlayableSong(song) {
+const HINDI_ONLY_ARTISTS = new Set([
+  "darshan raval",
+  "rito riba",
+  "banjaare",
+  "aditya rikhari",
+  "vishal mishra",
+  "arijit singh",
+  "jubin nautiyal",
+  "shreya ghoshal",
+  "mitraz",
+  "zaeden",
+  "atif aslam",
+  "pritam",
+  "anuv jain",
+  "prateek kuhad",
+  "the local train",
+  "mohit chauhan",
+  "shankar mahadevan",
+  "shaan",
+  "sonu nigam",
+]);
+
+const HINDI_ONLY_TITLES = new Set([
+  "saajan ve",
+  "dilruba dilnasheen",
+  "tum se",
+  "jahaan",
+  "maahi ve",
+  "mile jo sukoon",
+  "alfaaz",
+  "akhiyaan",
+  "samjhawan",
+]);
+
+const PUNJABI_ONLY_ARTISTS = new Set([
+  "karan aujla",
+  "diljit dosanjh",
+  "sidhu moose wala",
+  "navaan sandhu",
+  "arjan dhillon",
+  "prem dhillon",
+  "armaan gill",
+  "jass manak",
+  "parmish verma",
+  "amrinder gill",
+  "satinder sartaaj",
+  "prabh gill",
+  "cheema y",
+  "shubh",
+  "karan randhawa",
+  "mxrci",
+  "harrdy sandhu",
+  "kunwarr",
+  "ap dhillon",
+  "guru randhawa",
+]);
+
+function matchesSelectedLanguage(song, language) {
+  if (!language || language === "Mixed") return true;
+  const artistKey = getPrimaryArtistKey(song?.artist);
+  const titleKey = normalizeTitleKey(song?.title);
+
+  if (language === "Punjabi") {
+    if (HINDI_ONLY_ARTISTS.has(artistKey) || HINDI_ONLY_TITLES.has(titleKey)) {
+      return false;
+    }
+  } else if (language === "Hindi") {
+    if (PUNJABI_ONLY_ARTISTS.has(artistKey)) {
+      return false;
+    }
+  } else if (language === "English") {
+    if (
+      HINDI_ONLY_ARTISTS.has(artistKey) ||
+      HINDI_ONLY_TITLES.has(titleKey) ||
+      PUNJABI_ONLY_ARTISTS.has(artistKey)
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function isValidPlayableSong(song, language) {
   const preview = typeof song?.previewUrl === "string" ? song.previewUrl.trim() : "";
   const cover = typeof song?.coverUrl === "string" ? song.coverUrl.trim() : "";
   return (
-    preview.startsWith("http") &&
-    cover.startsWith("http") &&
-    !isBannedSong(song?.title)
+    preview.startsWith("https://") &&
+    cover.startsWith("https://") &&
+    !isBannedSong(song?.title) &&
+    matchesSelectedLanguage(song, language)
   );
 }
 
@@ -164,17 +272,54 @@ function getPrimaryArtistKey(artist) {
     .trim();
 }
 
-function filterCandidatesBeforeLookup(candidates, excludeSet) {
+function filterCandidatesBeforeLookup(candidates, excludeSet, language) {
   return (Array.isArray(candidates) ? candidates : []).filter((song) => {
     const key = normalizeTitleKey(song?.title);
-    return Boolean(key) && !BANNED_TITLES.has(key) && !excludeSet.has(key);
+    return (
+      Boolean(key) &&
+      !BANNED_TITLES.has(key) &&
+      !excludeSet.has(key) &&
+      matchesSelectedLanguage(song, language)
+    );
   });
 }
 
-function selectDiverseSongs(candidates, limit = 5) {
+function isLikelyEnglishSong(song) {
+  const artistKey = getPrimaryArtistKey(song?.artist);
+  const titleKey = normalizeTitleKey(song?.title);
+  const genre = String(song?._genre || "").toLowerCase();
+  if (
+    HINDI_ONLY_ARTISTS.has(artistKey) ||
+    HINDI_ONLY_TITLES.has(titleKey) ||
+    PUNJABI_ONLY_ARTISTS.has(artistKey)
+  ) {
+    return false;
+  }
+  if (/bollywood|indian|hindi|punjabi|desi|tamil|telugu/i.test(genre)) {
+    return false;
+  }
+  return true;
+}
+
+function selectDiverseSongs(candidates, limit = 5, language = "Mixed") {
   const selected = [];
   const usedArtists = new Set();
   const usedTitles = new Set();
+
+  // In Mixed mode, reserve slot 1 for at least one fresh English track when available
+  if (!language || language === "Mixed") {
+    const englishPick = candidates.find((song) => {
+      const titleKey = normalizeTitleKey(song.title);
+      return titleKey && isLikelyEnglishSong(song);
+    });
+    if (englishPick) {
+      const titleKey = normalizeTitleKey(englishPick.title);
+      const artistKey = getPrimaryArtistKey(englishPick.artist);
+      usedTitles.add(titleKey);
+      if (artistKey) usedArtists.add(artistKey);
+      selected.push(englishPick);
+    }
+  }
 
   for (const song of candidates) {
     if (selected.length >= limit) break;
@@ -188,6 +333,11 @@ function selectDiverseSongs(candidates, limit = 5) {
   }
 
   return selected;
+}
+
+function stripInternalFields(song) {
+  const { _genre, ...publicSong } = song;
+  return publicSong;
 }
 
 app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res, next) => {
@@ -236,46 +386,69 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
 
     const preFilteredCandidates = filterCandidatesBeforeLookup(
       analysis.songs,
-      excludeSet
+      excludeSet,
+      language
     );
     const enrichedSongs = await enrichSongsWithItunes(preFilteredCandidates);
     const freshPlayableSongs = enrichedSongs.filter((song) => {
       const key = normalizeTitleKey(song.title);
-      return Boolean(key) && isValidPlayableSong(song) && !excludeSet.has(key);
+      return (
+        Boolean(key) &&
+        isValidPlayableSong(song, language) &&
+        !excludeSet.has(key)
+      );
     });
-    let workingSongs = selectDiverseSongs(freshPlayableSongs, 5);
+    let workingSongs = selectDiverseSongs(freshPlayableSongs, 5, language);
 
-    // Top-up pass if fewer than 5 diverse verified songs on the first pass
-    if (workingSongs.length < 5) {
-      const seenTitles = [
-        ...new Set([
-          ...excludeSongs,
-          ...analysis.songs.map((s) => s.title).filter(Boolean),
-          ...workingSongs.map((s) => s.title).filter(Boolean),
-        ]),
-      ];
+    // Up to 2 quick retry passes if fewer than 5 diverse verified songs are collected
+    const seenTitles = new Set([
+      ...excludeSongs,
+      ...analysis.songs.map((s) => s.title).filter(Boolean),
+      ...workingSongs.map((s) => s.title).filter(Boolean),
+    ]);
+
+    for (let retry = 0; retry < 2 && workingSongs.length < 5; retry++) {
       try {
         const extraAnalysis = await analyzeImageVibe({
           buffer: req.file.buffer,
           mimeType: req.file.mimetype,
           language,
-          excludeSongs: seenTitles,
-          candidateCount: 8,
+          excludeSongs: [...seenTitles],
+          candidateCount: 10,
         });
-        if (extraAnalysis?.isValidSubject !== false && Array.isArray(extraAnalysis?.songs)) {
+        if (
+          extraAnalysis?.isValidSubject !== false &&
+          Array.isArray(extraAnalysis?.songs)
+        ) {
+          for (const s of extraAnalysis.songs) {
+            if (s?.title) seenTitles.add(s.title);
+          }
           const extraFiltered = filterCandidatesBeforeLookup(
             extraAnalysis.songs,
-            excludeSet
+            excludeSet,
+            language
           );
           const extraEnriched = await enrichSongsWithItunes(extraFiltered);
           const extraPlayable = extraEnriched.filter((song) => {
             const key = normalizeTitleKey(song.title);
-            return Boolean(key) && isValidPlayableSong(song) && !excludeSet.has(key);
+            return (
+              Boolean(key) &&
+              isValidPlayableSong(song, language) &&
+              !excludeSet.has(key)
+            );
           });
-          workingSongs = selectDiverseSongs([...workingSongs, ...extraPlayable], 5);
+          workingSongs = selectDiverseSongs(
+            [...workingSongs, ...extraPlayable],
+            5,
+            language
+          );
+          for (const s of workingSongs) {
+            if (s?.title) seenTitles.add(s.title);
+          }
         }
       } catch (topUpErr) {
-        console.warn("Top-up song pass failed:", topUpErr.message);
+        console.warn(`Top-up song pass ${retry + 1} failed:`, topUpErr.message);
+        break;
       }
     }
 
@@ -285,7 +458,7 @@ app.post("/api/analyze", analyzeLimiter, upload.single("image"), async (req, res
       detectedVibe: analysis.detectedVibe || "",
       moodSummary: analysis.moodSummary,
       captions: analysis.captions,
-      songs: workingSongs,
+      songs: workingSongs.map(stripInternalFields),
     });
   } catch (err) {
     return next(err);

@@ -82,9 +82,85 @@ function getLanguageRule(language, candidateCount) {
 
   const splitText =
     candidateCount >= 15
-      ? "5 Hindi + 5 Punjabi + 5 English"
-      : "3 Hindi + 3 Punjabi + 2 English";
-  return `STRICT LANGUAGE RULE (MIXED): Only Mixed mode combines languages. Return ${candidateCount} candidate songs split strictly across ALL 3 languages: ${splitText} (ordered or interleaved so the final 5 working tracks ALWAYS include Hindi, Punjabi, AND English songs).`;
+      ? "5 Hindi + 5 Punjabi + 5 English (interleaved: e.g. English, Hindi, Punjabi, English, Hindi, Punjabi...)"
+      : "3 Hindi + 3 Punjabi + 4 English (interleaved)";
+  return `STRICT LANGUAGE RULE (MIXED): Only Mixed mode combines languages. Return ${candidateCount} candidate songs split strictly across ALL 3 languages: ${splitText} so the final 5 working tracks ALWAYS include at least 1 fresh, aesthetic English track alongside Hindi and Punjabi songs.`;
+}
+
+function getLanguageSpecificGuidance(language, candidateCount) {
+  if (language === "Hindi") {
+    return [
+      '  * Hindi Priority References (taste/vibe anchors — consider first ONLY when they genuinely match the photo): "Dilruba Dilnasheen" (Rito Riba), "Mile Jo Sukoon", "Saajan Ve" (Darshan Raval), "Tum Se", "Jahaan", "Maahi Ve", "Alfaaz".',
+      "  * Also rotate across broader good-vibe Hindi artists matching the mood: Mitraz, Zaeden, Jubin Nautiyal, Vishal Mishra, Darshan Raval, Shreya Ghoshal.",
+      '  * STRICTLY BAN — NEVER suggest these Hindi songs: "Tum Hi Ho", "Judaai", "Kaise Hua", "Baarishein", "Raabta", "Agar Tum Saath Ho", "Channa Mereya", "Kho Gaye Hum Kahan", "Bulleya", "O Bedardeya", "Saari Duniya Jalaa Denge", "Husn", "Ik Lamha", "Jashn-E-Bahaaraa", "Kasoor", "Musafir", "Banjaara", "Kinna Sona", "Maan Meri Jaan", "Dooriyan", "Faasle", "Tere Bina", "Akhiyaan Gulaab", "Soch Na Sake", "Agar Ho Tum", "Pehla Pyaar", "Tu Hi Disda", "Rubaru", "Sahiba", "Bairan", "Khairiyat", "Ve Maahi", "Alag Aasmaan", "Tu Kahaan", "Iktara", "Iktara (Male Version)", "Sun Saathiya", "Dil Mere", "Nadaan Parinde", "Kahin To", "Phir Se Ud Chala", "Dil Chahta Hai", "Aao Milo Chalo", "Levels", "Pehli Dafa", "Tujhe Kitna Chahne Lage", "Matargashti", "Pehle Bhi Main", "Beh Chala", "Bekhayali", "Bol Na Halke Halke", "Tujhko Jo Paaya", "Intezaar", "Diamond", "Maahi", "Tujhe Bhula Diya", "Pehli Si Muhabbat", "Dil Kyun Yeh Mera", "Jeene Laga Hoon".',
+    ];
+  }
+
+  if (language === "Punjabi") {
+    return [
+      '  * Punjabi Priority References (taste/vibe anchors — consider first ONLY when they genuinely match the photo): "Ashke" (Karan Aujla), "Straight Up" (MXRCI), "Boyfriend" (Karan Aujla), "Deewane" (Navaan Sandhu — original version ONLY, NOT Cinematic), "Over and Over" (Armaan Gill), "Gulab" (Karan Randhawa), "For a Reason" (Karan Aujla), "High on You", "Piche Tere" (Kunwarr), "Tuu" (Harrdy Sandhu), "CEO" (Cheema Y).',
+      "  * Also rotate across broader good-vibe Punjabi artists matching the mood: Parmish Verma, Arjan Dhillon, Prem Dhillon, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Diljit Dosanjh, Jass Manak, Shubh.",
+      "  * ZERO HINDI / BOLLYWOOD LEAKAGE: Every single song MUST be 100% pure Punjabi. NEVER suggest Hindi or Bollywood songs.",
+      '  * STRICTLY BAN — NEVER suggest these Punjabi/other songs: "Adhiya", "Duji Vaar Pyar", "Brown Munde", "Soch", "So High", "Lahore", "Chorni", "Excuses", "Lehanga", "Tere Te", "Jind Mahi", "Sohne Lagde", "Qismat", "Hauli Hauli", "Naah", "Mann Bharrya", "Bapu Zimidar", "Dollar", "Same Beef", "High (feat. MXRCI)", "Check It Out", "Kante", "Levels", "Akhiyaan", "Samjhawan", "Kinna Sona", "Diamond".',
+    ];
+  }
+
+  if (language === "English") {
+    return [
+      "  * Focus on fresh, contemporary, good-vibe, aesthetic English pop/indie/R&B/hip-hop tracks matching the photo's exact mood.",
+      '  * STRICTLY BAN — NEVER suggest: "Levels", or heavy depressing breakup tracks.',
+    ];
+  }
+
+  // Mixed mode
+  return [
+    "  * PRIORITY REFERENCE TRACKS (taste/vibe anchors — consider first ONLY when they genuinely match the photo):",
+    '    - Hindi Priority References: "Dilruba Dilnasheen" (Rito Riba), "Mile Jo Sukoon", "Saajan Ve" (Darshan Raval), "Tum Se", "Jahaan", "Maahi Ve", "Alfaaz".',
+    '    - Punjabi Priority References: "Ashke" (Karan Aujla), "Straight Up" (MXRCI), "Boyfriend" (Karan Aujla), "Deewane" (Navaan Sandhu — original version ONLY, NOT Cinematic), "Over and Over" (Armaan Gill), "Gulab" (Karan Randhawa), "For a Reason" (Karan Aujla), "High on You", "Piche Tere" (Kunwarr), "Tuu" (Harrdy Sandhu), "CEO" (Cheema Y).',
+    "  * Also rotate across broader good-vibe artists matching the mood: Parmish Verma, Arjan Dhillon, Prem Dhillon, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Diljit Dosanjh, Mitraz, Zaeden, Jubin Nautiyal.",
+    '  * STRICTLY BAN — NEVER suggest these Hindi songs: "Tum Hi Ho", "Judaai", "Kaise Hua", "Baarishein", "Raabta", "Agar Tum Saath Ho", "Channa Mereya", "Kho Gaye Hum Kahan", "Bulleya", "O Bedardeya", "Saari Duniya Jalaa Denge", "Husn", "Ik Lamha", "Jashn-E-Bahaaraa", "Kasoor", "Musafir", "Banjaara", "Kinna Sona", "Maan Meri Jaan", "Dooriyan", "Faasle", "Tere Bina", "Akhiyaan Gulaab", "Soch Na Sake", "Agar Ho Tum", "Pehla Pyaar", "Tu Hi Disda", "Rubaru", "Sahiba", "Bairan", "Khairiyat", "Ve Maahi", "Alag Aasmaan", "Tu Kahaan", "Iktara", "Iktara (Male Version)", "Sun Saathiya", "Dil Mere", "Nadaan Parinde", "Kahin To", "Phir Se Ud Chala", "Dil Chahta Hai", "Aao Milo Chalo", "Levels", "Pehli Dafa", "Tujhe Kitna Chahne Lage", "Matargashti", "Pehle Bhi Main", "Beh Chala", "Bekhayali", "Bol Na Halke Halke", "Tujhko Jo Paaya", "Intezaar", "Diamond".',
+    '  * STRICTLY BAN — NEVER suggest these Punjabi songs: "Adhiya", "Duji Vaar Pyar", "Brown Munde", "Soch", "So High", "Lahore", "Chorni", "Excuses", "Lehanga", "Tere Te", "Jind Mahi", "Sohne Lagde", "Qismat", "Hauli Hauli", "Naah", "Mann Bharrya", "Bapu Zimidar", "Dollar", "Same Beef", "High (feat. MXRCI)", "Check It Out", "Kante", "Diamond".',
+  ];
+}
+
+function getMoodGuidance(language) {
+  if (language === "Punjabi") {
+    return [
+      "  * Nature / Trees / Lake / Sky / Scenic / Travel / Peaceful Escape: Pick calm, smooth, aesthetic, soulful Punjabi tracks (e.g., Navaan Sandhu - \"Deewane\", Armaan Gill, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Arjan Dhillon, subtle Diljit vibes). Avoid upbeat bubbly/dance/party tracks.",
+      "  * Sad / Alone / Moody / Rain / Night / Serious Look-Away: Deep emotional or late-night reflective Punjabi tracks.",
+      "  * Attitude / Swag / Formal Suit / Gym / Bike / Car / Confident Pose: Bold, hype, confident, boss-energy Punjabi tracks.",
+      "  * Chill / Cafe / Casual Daylight / Friends Hanging Out: Relaxed, feel-good, groovy Punjabi tracks.",
+      "  * Couple / Candid Smile / Festive / Warm Portrait: Warm, celebratory, or sweet melodic Punjabi tracks.",
+    ];
+  }
+
+  if (language === "Hindi") {
+    return [
+      "  * Nature / Trees / Lake / Sky / Scenic / Travel / Peaceful Escape: Pick calm, modern, soulful, acoustic, or breezy indie/travel Hindi tracks (e.g., Mitraz, Zaeden, Aditya Rikhari, Vishal Mishra, Darshan Raval).",
+      "  * Sad / Alone / Moody / Rain / Night / Serious Look-Away: Deep emotional or late-night reflective Hindi tracks.",
+      "  * Attitude / Swag / Formal Suit / Gym / Bike / Car / Confident Pose: Bold, hype, confident Hindi tracks.",
+      "  * Chill / Cafe / Casual Daylight / Friends Hanging Out: Relaxed, feel-good, groovy Hindi tracks.",
+      "  * Couple / Candid Smile / Festive / Warm Portrait: Warm, celebratory, or sweet melodic Hindi tracks.",
+    ];
+  }
+
+  if (language === "English") {
+    return [
+      "  * Nature / Trees / Lake / Sky / Scenic / Travel / Peaceful Escape: Soothing, dreamy indie/acoustic/ambient English melodies.",
+      "  * Sad / Alone / Moody / Rain / Night / Serious Look-Away: Deep emotional or late-night reflective English tracks.",
+      "  * Attitude / Swag / Formal Suit / Gym / Bike / Car / Confident Pose: Bold, hype, confident English tracks.",
+      "  * Chill / Cafe / Casual Daylight / Friends Hanging Out: Relaxed, feel-good, groovy English tracks.",
+      "  * Couple / Candid Smile / Festive / Warm Portrait: Warm, celebratory, or sweet melodic English tracks.",
+    ];
+  }
+
+  return [
+    "  * Nature / Trees / Lake / Sky / Scenic / Travel / Peaceful Escape: Calm, modern, soulful, acoustic, or breezy indie/travel tracks (Hindi indie, soulful Punjabi like Navaan Sandhu, soothing English melodies). Avoid aggressive hip-hop or dance/party tracks.",
+    "  * Sad / Alone / Moody / Rain / Night / Serious Look-Away: Deep emotional or late-night reflective songs.",
+    "  * Attitude / Swag / Formal Suit / Gym / Bike / Car / Confident Pose: Bold, hype, confident, boss-energy, or bass-heavy tracks.",
+    "  * Chill / Cafe / Casual Daylight / Friends Hanging Out: Relaxed, feel-good, groovy, upbeat-chill tracks.",
+    "  * Couple / Candid Smile / Festive / Bright Party / Warm Portrait: Warm, celebratory, or bright melodic tracks.",
+  ];
 }
 
 /**
@@ -97,6 +173,8 @@ function getLanguageRule(language, candidateCount) {
  */
 function buildCuratorPrompt(language, excludeSongs = [], candidateCount = 15) {
   const languageInstruction = getLanguageRule(language, candidateCount);
+  const moodLines = getMoodGuidance(language);
+  const languageSpecificLines = getLanguageSpecificGuidance(language, candidateCount);
 
   const excludeInstruction =
     Array.isArray(excludeSongs) && excludeSongs.length > 0
@@ -115,25 +193,14 @@ function buildCuratorPrompt(language, excludeSongs = [], candidateCount = 15) {
     "When isValidSubject is true:",
     '- Set rejectionMessage to "".',
     "- STEP 1 — VISUAL-TO-MOOD CLASSIFICATION: First analyze the photo's subject, expression, setting, outfit, and lighting, classify it into the closest mood, and ONLY pick songs whose lyrics, tempo, and vibe genuinely match that mood:",
-    "  * Nature / Trees / Lake / Sky / Scenic / Travel / Peaceful Escape:",
-    '    - Hindi: Pick calm, modern, soulful, acoustic, or breezy indie/travel tracks (e.g., Anuv Jain, Mitraz, Prateek Kuhad, The Local Train, Zaeden, Aditya Rikhari, Vishal Mishra, Darshan Raval). Do NOT default to heavy 2013–2016 Bollywood heartbreak/intense love anthems like "Tum Hi Ho", "Khairiyat", or "Agar Tum Saath Ho" on calm outdoor/nature photos unless it is clearly a couple or sad/rain portrait.',
-    '    - Punjabi: Pick calm, smooth, aesthetic, soulful Punjabi tracks (e.g., Navaan Sandhu - "Deewane", soft tracks by Alfaaz, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Arjan Dhillon, subtle AP Dhillon/Diljit vibes). Avoid upbeat bubbly/dance/party tracks like "Jaani Tera Naa" or "Kya Baat Ay" for peaceful nature photos.',
-    "    - English: Pick soothing, dreamy indie/acoustic/ambient melodies. Do NOT give aggressive hip-hop or club tracks here.",
-    "  * Sad / Alone / Moody / Rain / Night / Serious Look-Away: Deep emotional, heartbreak, melancholic, or late-night reflective songs (reserve intense heartbreak tracks strictly for moody/sad/rain/night photos).",
-    "  * Attitude / Swag / Formal Suit / Gym / Bike / Car / Confident Pose: Bold, hype, confident, boss-energy, or bass-heavy tracks.",
-    "  * Chill / Cafe / Casual Daylight / Friends Hanging Out: Relaxed, feel-good, groovy, upbeat-chill tracks.",
-    "  * Couple / Candid Smile / Festive / Bright Party / Warm Portrait: Romantic, warm, celebratory, or bright pop/party tracks (reserve party/pop tracks strictly for bright smiling/club/casual fun photos).",
+    ...moodLines,
     languageInstruction,
     "- STEP 2 — ENERGY, ERA, DIVERSITY & PRIORITY REFERENCE TRACKS:",
+    '  * FRESH 2019–2026 ERA RULE: For Hindi and Punjabi, strictly prioritize modern, recent Gen-Z / Instagram-trending tracks released between 2019 and 2026. Do NOT suggest old 2000s–2015 Bollywood or Punjabi tracks unless the photo clearly has a retro/vintage aesthetic.',
     '  * STRICTLY AVOID heavy crying, breakup, overly dramatic, or depressing emotional songs across all modes. Also strictly avoid overly romantic ("pyar wale") love songs unless the photo is clearly a couple photo. Focus on calm, aesthetic, attitude, swag, chill, and good-vibe Gen-Z tracks.',
-    "  * PRIORITY REFERENCE TRACKS (taste/vibe anchors — consider these first ONLY when they genuinely match the uploaded photo's mood, aesthetics, lighting, and context; NEVER force them into every recommendation, keep outputs fresh and varied):",
-    '    - Hindi Priority References: "Dilruba Dilnasheen" (Rito Riba), "Mile Jo Sukoon", "Saajan Ve" (Darshan Raval), "Tum Se", "Jahaan", "Maahi Ve", "Alfaaz".',
-    '    - Punjabi Priority References: "Ashke" (Karan Aujla), "Straight Up" (MXRCI), "Boyfriend" (Karan Aujla), "Deewane" (Navaan Sandhu — original version ONLY, NOT Cinematic), "Over and Over" (Armaan Gill), "Gulab" (Karan Randhawa), "For a Reason" (Karan Aujla), "High on You", "Piche Tere" (Kunwarr), "Tuu" (Harrdy Sandhu), "CEO" (Cheema Y).',
-    "  * Also rotate across broader good-vibe artists matching the mood: Parmish Verma, Arjan Dhillon, Prem Dhillon, Amrinder Gill, Satinder Sartaaj, Prabh Gill, Diljit Dosanjh, Mitraz, Zaeden, Jubin Nautiyal.",
+    ...languageSpecificLines,
     `  * DIVERSITY RULE: Never return more than 1 song by the same primary artist in the 5-song result (aim for ${candidateCount} completely distinct primary artists across the ${candidateCount} candidates).`,
-    "- STEP 3 — STRICT BAN LIST & CONDITIONAL TRACKS:",
-    '  * STRICTLY BAN — NEVER suggest these Hindi songs: "Tum Hi Ho", "Judaai", "Kaise Hua", "Baarishein", "Raabta", "Agar Tum Saath Ho", "Channa Mereya", "Kho Gaye Hum Kahan", "Bulleya", "O Bedardeya", "Saari Duniya Jalaa Denge", "Husn", "Ik Lamha", "Jashn-E-Bahaaraa", "Kasoor", "Musafir", "Banjaara", "Kinna Sona", "Maan Meri Jaan", "Dooriyan", "Faasle", "Tere Bina", "Akhiyaan Gulaab", "Soch Na Sake", "Agar Ho Tum", "Pehla Pyaar", "Tu Hi Disda", "Rubaru", "Sahiba", "Bairan", "Khairiyat", "Ve Maahi", "Alag Aasmaan", "Tu Kahaan".',
-    '  * STRICTLY BAN — NEVER suggest these Punjabi songs: "Adhiya", "Duji Vaar Pyar", "Brown Munde", "Soch", "So High", "Lahore", "Chorni", "Excuses", "Lehanga", "Tere Te", "Jind Mahi", "Sohne Lagde", "Qismat", "Hauli Hauli", "Naah", "Mann Bharrya", "Bapu Zimidar", "Dollar", "Same Beef", "High (feat. MXRCI)", "Check It Out", "Kante".',
+    "- STEP 3 — VERSION & CONDITIONAL RULES:",
     "  * NEVER suggest lofi, slowed, reverb, remix, mashup, unplugged, acoustic cover, or cinematic versions — ONLY original studio track titles.",
     '  * RARE / CONDITIONAL — "Kabira": Use very rarely, ONLY on soulful travel/scenic solo shots.',
     '  * RARE / CONDITIONAL — "Jatti Jeone Morh Wargi": Use rarely, ONLY on strong bold/attitude photos.',

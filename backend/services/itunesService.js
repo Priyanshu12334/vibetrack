@@ -128,8 +128,10 @@ function isAccurateMatch(candidate, requested) {
  * @returns {string | null}
  */
 function upgradeArtworkUrl(artworkUrl) {
-  if (!artworkUrl) return null;
-  return artworkUrl.replace(/100x100bb/i, "600x600bb");
+  if (typeof artworkUrl !== "string") return null;
+  const trimmed = artworkUrl.trim();
+  if (!trimmed.startsWith("https://")) return null;
+  return trimmed.replace(/100x100bb/i, "600x600bb");
 }
 
 /**
@@ -166,10 +168,39 @@ function isCompilationAlbum(candidate) {
 }
 
 /**
+ * Verify that an iTunes previewUrl is reachable and returns audio (not 403/404).
+ * @param {string} url
+ * @returns {Promise<boolean>}
+ */
+async function isPreviewReachable(url) {
+  if (typeof url !== "string" || !url.trim().startsWith("https://")) {
+    return false;
+  }
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.ok) return true;
+    if (res.status === 405) {
+      const rangeRes = await fetch(url, {
+        method: "GET",
+        headers: { Range: "bytes=0-1" },
+        signal: AbortSignal.timeout(2500),
+      });
+      return rangeRes.ok || rangeRes.status === 206;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Look up a single song on the iTunes Search API (India storefront, limit 10).
  * Prioritizes original studio singles/soundtracks (rejecting Vocals Only, Instrumental,
  * Karaoke, Slowed, Reverb, Remix, and generic compilation albums) that accurately match
- * both title and artist.
+ * both title and artist and have a reachable 30s preview URL.
  * @param {{ title: string, artist: string }} song
  */
 async function enrichSongWithItunes(song) {
@@ -185,8 +216,10 @@ async function enrichSongWithItunes(song) {
     const results = Array.isArray(data?.results) ? data.results : [];
     const accurateMatches = results.filter(
       (item) =>
-        item?.previewUrl &&
-        item?.artworkUrl100 &&
+        typeof item?.previewUrl === "string" &&
+        item.previewUrl.trim().startsWith("https://") &&
+        typeof item?.artworkUrl100 === "string" &&
+        item.artworkUrl100.trim().startsWith("https://") &&
         !isUnwantedVersion(item, song) &&
         isAccurateMatch(item, song)
     );
@@ -197,12 +230,22 @@ async function enrichSongWithItunes(song) {
     const pool = nonCompilations.length > 0 ? nonCompilations : accurateMatches;
 
     // Prefer clean studio titles without extra parenthetical tags first
-    const match =
-      pool.find((item) => !/[\(\[]/.test(item.trackName || "")) ?? pool[0];
+    const orderedPool = [
+      ...pool.filter((item) => !/[\(\[]/.test(item.trackName || "")),
+      ...pool.filter((item) => /[\(\[]/.test(item.trackName || "")),
+    ];
+
+    let match = null;
+    for (const candidate of orderedPool) {
+      if (await isPreviewReachable(candidate.previewUrl)) {
+        match = candidate;
+        break;
+      }
+    }
 
     if (!match) {
       console.warn(
-        `No accurate studio iTunes match for "${song.title}" by ${song.artist}; filtering out.`
+        `No playable studio iTunes match for "${song.title}" by ${song.artist}; filtering out.`
       );
       return {
         ...song,
@@ -218,6 +261,7 @@ async function enrichSongWithItunes(song) {
       previewUrl: match.previewUrl,
       coverUrl: upgradeArtworkUrl(match.artworkUrl100),
       trackUrl: match.trackViewUrl ?? null,
+      _genre: match.primaryGenreName || "",
     };
   } catch (err) {
     console.warn(`iTunes lookup failed for "${song.title}" by ${song.artist}:`, err.message);
