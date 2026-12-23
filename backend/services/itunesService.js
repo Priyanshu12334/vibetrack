@@ -1,13 +1,10 @@
 const ITUNES_SEARCH_URL = "https://itunes.apple.com/search";
-const REQUEST_DELAY_MS = 150;
+const ITUNES_TIMEOUT_MS = 2500;
+const PREVIEW_TIMEOUT_MS = 1500;
 const UNWANTED_VERSION_REGEX =
   /\b(lofi|lo-?fi|slowed|reverb|remix|mashup|cinematic|unplugged|acoustic\s*cover|cover|instrumental|karaoke|vocals?\s*only|a\s*cappella|acapella|sped\s*up|nightcore|8d\s*audio)\b/i;
 const COMPILATION_ALBUM_REGEX =
   /\b(heartbeats|bollywood|hits|essentials|collection|best\s*of|top\s*\d+|romantic|sad\s*songs|lo-?fi|remix|slowed|mashup|jukebox|anthology|platinum|superhits|evergreen)\b/i;
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 /**
  * Normalize a track or artist string for fuzzy comparison:
@@ -135,26 +132,19 @@ function upgradeArtworkUrl(artworkUrl) {
 }
 
 /**
- * Fetch iTunes results for a song with 1 automatic retry on failure.
+ * Fetch iTunes results with a short timeout.
  * @param {string} url
  */
 async function fetchWithRetry(url) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const response = await fetch(url, {
-        signal: AbortSignal.timeout(5000),
-      });
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(ITUNES_TIMEOUT_MS),
+  });
 
-      if (!response.ok) {
-        throw new Error(`iTunes API responded with ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (err) {
-      if (attempt === 1) throw err;
-      await sleep(REQUEST_DELAY_MS);
-    }
+  if (!response.ok) {
+    throw new Error(`iTunes API responded with ${response.status}`);
   }
+
+  return response.json();
 }
 
 /**
@@ -179,14 +169,14 @@ async function isPreviewReachable(url) {
   try {
     const res = await fetch(url, {
       method: "HEAD",
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(PREVIEW_TIMEOUT_MS),
     });
     if (res.ok) return true;
     if (res.status === 405) {
       const rangeRes = await fetch(url, {
         method: "GET",
         headers: { Range: "bytes=0-1" },
-        signal: AbortSignal.timeout(2500),
+        signal: AbortSignal.timeout(PREVIEW_TIMEOUT_MS),
       });
       return rangeRes.ok || rangeRes.status === 206;
     }
@@ -235,13 +225,12 @@ async function enrichSongWithItunes(song) {
       ...pool.filter((item) => /[\(\[]/.test(item.trackName || "")),
     ];
 
-    let match = null;
-    for (const candidate of orderedPool) {
-      if (await isPreviewReachable(candidate.previewUrl)) {
-        match = candidate;
-        break;
-      }
-    }
+    const reachable = await Promise.all(
+      orderedPool.map(async (candidate) =>
+        (await isPreviewReachable(candidate.previewUrl)) ? candidate : null
+      )
+    );
+    const match = reachable.find(Boolean) || null;
 
     if (!match) {
       console.warn(
@@ -275,19 +264,9 @@ async function enrichSongWithItunes(song) {
 }
 
 /**
- * Enrich an array of song suggestions sequentially with a 150ms delay
- * between requests to avoid iTunes rate-limiting.
+ * Enrich all song suggestions concurrently.
  * @param {Array<{ title: string, artist: string }>} songs
  */
 export async function enrichSongsWithItunes(songs) {
-  const enriched = [];
-
-  for (let i = 0; i < songs.length; i++) {
-    if (i > 0) {
-      await sleep(REQUEST_DELAY_MS);
-    }
-    enriched.push(await enrichSongWithItunes(songs[i]));
-  }
-
-  return enriched;
+  return Promise.all(songs.map((song) => enrichSongWithItunes(song)));
 }

@@ -144,8 +144,6 @@ function getMoodGuidance() {
  */
 function buildCuratorPrompt(language, excludeSongs = [], candidateCount = 15) {
   const languageInstruction = getLanguageRule(language, candidateCount);
-  const moodLines = getMoodGuidance();
-  const languageSpecificLines = getLanguageSpecificGuidance(language);
 
   const excludeInstruction =
     Array.isArray(excludeSongs) && excludeSongs.length > 0
@@ -155,34 +153,17 @@ function buildCuratorPrompt(language, excludeSongs = [], candidateCount = 15) {
       : "";
 
   return [
-    "You are a Gen-Z music curator with immaculate taste for Instagram stories, Reels, photo dumps, and WhatsApp Status.",
-    "First, validate the photo subject:",
-    "- Set isValidSubject to true ONLY if the photo features a living subject such as a human(s), portrait, selfie, group photo, or animal/pet.",
-    "- Set isValidSubject to false for screenshots, text, UI/websites, memes, logos, food, objects, or empty scenes.",
-    '- If isValidSubject is false, set rejectionMessage to a friendly short message like "Please upload a photo of a person, group, or pet to match the vibe.", set detectedVibe and moodSummary to "", and return empty arrays [] for captions and songs.',
-    "",
-    "When isValidSubject is true, follow this TWO-STEP PHOTO-FIRST MATCHING process strictly in order:",
-    '- Set rejectionMessage to "".',
-    "- STEP 1 — OUTPUT `detectedVibe` & `moodSummary` FIRST: Carefully analyze the photo's exact mood, lighting, setting, outfit, energy, and attitude visible in the photo. Classify it using these mappings:",
-    ...moodLines,
-    "- STEP 2 — OUTPUT `songs` STRICTLY MATCHING THAT EXACT `detectedVibe` (NOT generic popular songs):",
+    "Analyze the photo and return concise strict JSON. A valid subject is a person or pet; reject screenshots, text, memes, logos, objects, and empty scenes.",
+    "Identify whether the main subject is a solo male/boy, solo female/girl, couple/group, or unclear.",
+    "For a solo male/boy, prioritize male-vocal or male-perspective songs. For a solo female/girl, use a distinct female-vocal/female-perspective song pool. For couples, groups, or unclear subjects, prefer neutral or mixed-perspective songs.",
+    "If a deity, temple, or religious place is visible, prioritize uplifting or iconic devotional songs matching that specific deity/place above ordinary vibe matching.",
+    "For gym, workout, sports, study, laptop, or hustle/focus scenes, choose modern motivational, ambitious, or focus-driven songs. For ordinary casual/aesthetic scenes, choose soft, calm, chill, feel-good songs. Deity/temple scenes get matching devotional songs first.",
+    "Prioritize strictly new, recent, trending Gen Z-friendly songs; avoid all old or classic tracks. Strictly exclude sad, emotional, heartbreak, breakup, crying, depressing, overly romantic, and overly aggressive songs in every language.",
+    "Rank in descending photo-match strength; strongest, most accurate songs first.",
     languageInstruction,
-    "  * MODERN 2024–2026 INSTAGRAM AESTHETIC ONLY: Only pick contemporary, Gen-Z Instagram-worthy tracks (2024–2026 vibe). Strictly avoid old pre-2019 Bollywood or Punjabi tracks unless the photo is explicitly retro/vintage.",
-    "  * NO GANGSTER / AGGRESSIVE TRACKS: Strictly avoid gangster, guns, violence, beef, diss, or overly aggressive Sidhu Moose Wala tracks (and similar heavy rap/diss songs).",
-    "  * NO MOTIVATIONAL / HUSTLE TRACKS: Strictly avoid gym, grind, struggle, or motivational anthems in both Hindi and Punjabi.",
-    '  * NO EMOTIONAL / SAD / HEARTBREAK / CRINGE: Strictly avoid crying, breakup, overly dramatic, or cheesy romantic ("pyar wale") songs unless the photo is explicitly a couple photo.',
-    ...languageSpecificLines,
-    `  * DIVERSITY RULE: Never return more than 1 song by the same primary artist in the 5-song result (aim for ${candidateCount} completely distinct primary artists across the ${candidateCount} candidates).`,
-    "  * NEVER suggest lofi, slowed, reverb, remix, mashup, unplugged, acoustic cover, or cinematic versions — ONLY original studio track titles.",
-    "  * STRICT ACCURACY: ONLY recommend 100% REAL, officially released songs with their EXACT real song title and EXACT primary artist name. Never invent or pair a song with the wrong artist.",
+    `Return ${candidateCount} real, officially released, exact-title songs with exact primary artists; no duplicate titles and at most one song per primary artist. Prefer original studio versions.`,
     ...(excludeInstruction ? [excludeInstruction] : []),
-    "- Return strict JSON with keys in this exact order:",
-    "  1. isValidSubject: boolean",
-    "  2. rejectionMessage: string",
-    '  3. detectedVibe: short 2-4 word vibe tag capturing mood, lighting, setting, outfit, and energy (e.g., "Moody • Night Drive", "Breezy • Daylight Hills").',
-    "  4. moodSummary: 1 short, punchy line describing the photo's exact vibe.",
-    "  5. captions: array of exactly 5 short, punchy, one-line Gen-Z Instagram captions (max ~6-8 words each) matching the photo's outfit, pose, lighting, and setting.",
-    `  6. songs: array of exactly ${candidateCount} objects { "title": string, "artist": string } freshly chosen for this specific photo's detectedVibe.`,
+    'Use exactly these fields: isValidSubject (boolean), rejectionMessage (string), detectedVibe (short tag), moodSummary (one line), captions (5 short strings), songs (exactly the requested number of {"title","artist"} objects). If invalid, use empty captions and songs.',
   ].join("\n");
 }
 

@@ -121,7 +121,7 @@ export default function ResultsSection({
       {Array.isArray(results.captions) && results.captions.length > 0 && (
         <div className="space-y-3">
           <h2 className="font-display text-lg font-semibold tracking-tight text-white">
-            Aesthetic Captions
+            Suggested Captions
           </h2>
           <div className="flex flex-col gap-2.5">
             {results.captions.map((caption, idx) => (
