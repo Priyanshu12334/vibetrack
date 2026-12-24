@@ -5,7 +5,7 @@ const BAR_DELAYS = ["0ms", "150ms", "300ms", "100ms", "250ms", "50ms", "200ms"];
 const LOADING_MESSAGES = [
   {
     title: "Finding songs that match your vibe...",
-    subtitle: "Matching your photo with 5 trending songs & captions",
+    subtitle: "Matching your photo with trending songs & captions",
   },
   {
     title: "Scanning lighting, outfit and overall vibe...",

@@ -215,6 +215,10 @@ export default function SongCard({
                         style={{ animationDelay: "90ms" }}
                         className="animate-eq-bar h-full w-0.5 rounded-full bg-indigo-400"
                       />
+                      <span
+                        style={{ animationDelay: "270ms" }}
+                        className="animate-eq-bar h-full w-0.5 rounded-full bg-indigo-300"
+                      />
                     </div>
                   )}
 
