@@ -2,7 +2,7 @@ const ITUNES_SEARCH_URL = "https://itunes.apple.com/search";
 const ITUNES_TIMEOUT_MS = 2500;
 const PREVIEW_TIMEOUT_MS = 1500;
 const UNWANTED_VERSION_REGEX =
-  /\b(lofi|lo-?fi|slowed|reverb|remix|mashup|cinematic|unplugged|acoustic\s*cover|cover|instrumental|karaoke|vocals?\s*only|a\s*cappella|acapella|sped\s*up|nightcore|8d\s*audio)\b/i;
+  /\b(remix(?:ed)?|mashup|lo\s*fi|lofi|slowed|reverb|dj|club\s*mix|unplugged|acoustic|cover|reprise|instrumental|version|cinematic|karaoke|vocals?\s*only|a\s*cappella|acapella|sped\s*up|nightcore|8d\s*audio)\b/i;
 const COMPILATION_ALBUM_REGEX =
   /\b(heartbeats|bollywood|hits|essentials|collection|best\s*of|top\s*\d+|romantic|sad\s*songs|lo-?fi|remix|slowed|mashup|jukebox|anthology|platinum|superhits|evergreen)\b/i;
 
@@ -22,18 +22,14 @@ function normalizeText(text) {
 }
 
 /**
- * Reject non-original variants (Vocals Only, Instrumental, Karaoke, Slowed, Reverb, Remix)
- * unless the requested title itself explicitly asks for that term.
+ * Reject non-original variants in the iTunes track or album title.
  * @param {{ trackName?: string, collectionName?: string }} candidate
  * @param {{ title: string }} requested
  * @returns {boolean}
  */
 function isUnwantedVersion(candidate, requested) {
-  const reqLower = String(requested.title || "").toLowerCase();
   const trackAndAlbum = `${candidate?.trackName || ""} ${candidate?.collectionName || ""}`;
-  const match = trackAndAlbum.match(UNWANTED_VERSION_REGEX);
-  if (!match) return false;
-  return !reqLower.includes(match[0].toLowerCase());
+  return UNWANTED_VERSION_REGEX.test(trackAndAlbum);
 }
 
 /**

@@ -126,11 +126,12 @@ function getLanguageSpecificGuidance(language) {
 
 function getMoodGuidance() {
   return [
-    "  * Car / Night / Dark Portrait -> confident, bass-heavy, moody, or night-drive tracks.",
-    "  * Nature / Daylight / Hills / Sky / Travel -> calm, breezy, acoustic, or scenic travel tracks.",
-    "  * Clean Mirror Selfie / Casual Fit -> effortless, smooth, chill aesthetic tracks.",
-    "  * Friends Group / Candid Laugh -> upbeat, feel-good, social vibe tracks.",
-    "  * Formal Suit / Gym / Attitude Pose -> bold, hype, boss-energy, or high-confidence tracks.",
+    "  * Judge the person first: pose, facial expression, gaze, outfit, and body language determine the primary vibe and energy.",
+    "  * A confident/intense pose, downward or averted gaze, or sharp outfit outdoors is attitude/moody/confident; do not label it soft nature or romantic based on scenery.",
+    "  * Use the background only as secondary context after identifying the subject's energy.",
+    "  * Match actual energy: swagger/attitude, chill aesthetic, intense workout/grind, devotional, or happy casual.",
+    "  * Nature or daylight alone does not imply romance or softness; romantic tracks are allowed only when a couple is clearly shown.",
+    "  * Fitness/attitude -> crisp modern hype, trap, hip-hop, or sleek confident tracks; avoid dated anthem-style picks.",
   ];
 }
 
@@ -154,14 +155,16 @@ function buildCuratorPrompt(language, excludeSongs = [], candidateCount = 15) {
 
   return [
     "Analyze the photo and return concise strict JSON. A valid subject is a person or pet; reject screenshots, text, memes, logos, objects, and empty scenes.",
+    "VIBE DETECTION ORDER: First inspect the person's pose, facial expression, gaze, outfit, and body language. Decide the subject's energy and attitude from these cues before considering any background. Treat scenery, lighting, and location as secondary context only; never let an outdoor/nature background override a confident, intense, cool, or withdrawn pose.",
     "Identify whether the main subject is a solo male/boy, solo female/girl, couple/group, or unclear.",
     "For a solo male/boy, prioritize male-vocal or male-perspective songs. For a solo female/girl, use a distinct female-vocal/female-perspective song pool. For couples, groups, or unclear subjects, prefer neutral or mixed-perspective songs.",
+    ...getMoodGuidance(),
     "If a deity, temple, or religious place is visible, prioritize uplifting or iconic devotional songs matching that specific deity/place above ordinary vibe matching.",
-    "For gym, workout, sports, study, laptop, or hustle/focus scenes, choose modern motivational, ambitious, or focus-driven songs. For ordinary casual/aesthetic scenes, choose soft, calm, chill, feel-good songs. Deity/temple scenes get matching devotional songs first.",
-    "Prioritize strictly new, recent, trending Gen Z-friendly songs; avoid all old or classic tracks. Strictly exclude sad, emotional, heartbreak, breakup, crying, depressing, overly romantic, and overly aggressive songs in every language.",
+    "Match songs to the observed energy: attitude/swagger, chill aesthetic, intense workout/grind, devotional, or happy casual. For gym, workout, sports, or hustle scenes choose crisp modern hype, trap, hip-hop, or sleek confident tracks, not cheesy movie anthems. Deity/temple scenes get matching devotional songs first.",
+    "Prefer recent, modern, current-sounding tracks and varied lesser-repeated picks in the requested language(s). Do not fall back to the same familiar hits or a narrow artist pool across photos. Avoid dated/old anthems, dance/party tracks, sad/heartbreak songs, and overly romantic songs unless a couple is clearly shown.",
     "Rank in descending photo-match strength; strongest, most accurate songs first.",
     languageInstruction,
-    `Return ${candidateCount} real, officially released, exact-title songs with exact primary artists; no duplicate titles and at most one song per primary artist. Prefer original studio versions.`,
+    `Return ${candidateCount} real, officially released, exact-title songs with exact primary artists; no duplicate titles and at most one song per primary artist. Request only each song's original studio/single release; never return remixes, mashups, lofi, slowed/reverb, DJ or club mixes, unplugged/acoustic versions, covers, reprises, instrumentals, or alternate versions.`,
     ...(excludeInstruction ? [excludeInstruction] : []),
     'Use exactly these fields: isValidSubject (boolean), rejectionMessage (string), detectedVibe (short tag), moodSummary (one line), captions (5 short strings), songs (exactly the requested number of {"title","artist"} objects). If invalid, use empty captions and songs.',
   ].join("\n");
@@ -219,7 +222,7 @@ async function analyzeWithGroq({ base64Image, mimeType, prompt }) {
     signal: AbortSignal.timeout(20000),
     body: JSON.stringify({
       model: GROQ_VISION_MODEL,
-      temperature: 0.9,
+      temperature: 1.0,
       top_p: 0.9,
       response_format: { type: "json_object" },
       messages: [
@@ -295,7 +298,7 @@ export async function analyzeImageVibe({
             config: {
               responseMimeType: "application/json",
               responseSchema: RESPONSE_SCHEMA,
-              temperature: 0.9,
+              temperature: 1.0,
               topP: 0.9,
             },
           });
